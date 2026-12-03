@@ -117,6 +117,7 @@ textarea{min-height:110px;resize:vertical}
 .task .m{font-size:14px;color:var(--mute)}
 .task.ok .t::before{content:"✓ ";color:var(--ok);font-weight:800}
 details{margin:0 0 12px}
+.cp{display:flex;flex-direction:column;padding:10px 12px;border:1px solid #ddd;border-radius:10px;margin:0 0 8px}.cp span{font-size:15px;color:#555}.cp.on{border-color:#1a7f5a;background:#eef8f3}
 .steps .sep{color:#999;font-weight:400;margin:0 4px}
 summary{cursor:pointer;font-weight:700;padding:10px 0;font-size:18px}
 .pill{display:inline-block;font-size:13px;padding:2px 8px;border-radius:20px;background:var(--panel);color:var(--mute);font-weight:600}
@@ -145,12 +146,12 @@ summary{cursor:pointer;font-weight:700;padding:10px 0;font-size:18px}
 <div id="demo" class="demo" hidden>Demo: nije podešeno čuvanje na serveru – napredak se čuva samo na ovom uređaju. (PIN 1111 = učenik, 2222 = Nina)</div>
 <header class="band"><div class="wrap" id="hdr"></div></header>
 <main class="band"><div class="wrap" id="page"></div></main>
-<script src="config.js?v=1796328535"></script>
-<script src="lessons-w1.js?v=1796328535"></script>
-<script src="lessons-w2.js?v=1796328535"></script>
-<script src="lessons-w3.js?v=1796328535"></script>
-<script src="lessons-w4.js?v=1796328535"></script>
-<script src="roadmap.js?v=1796328535"></script>
+<script src="config.js?v=1796328800"></script>
+<script src="lessons-w1.js?v=1796328800"></script>
+<script src="lessons-w2.js?v=1796328800"></script>
+<script src="lessons-w3.js?v=1796328800"></script>
+<script src="lessons-w4.js?v=1796328800"></script>
+<script src="roadmap.js?v=1796328800"></script>
 <script>
 {
 /* ================= basics ================= */
@@ -249,10 +250,10 @@ async function play(key,text,slow,lang){
   return new Promise(res=>{const a=new Audio(url);a.preservesPitch=true;a.playbackRate=slow?0.75:1;cur=a;a.onended=res;a.onerror=()=>{tts(text,slow?0.72:0.92).then(res)};a.play().catch(()=>tts(text,slow?0.72:0.92).then(res))});
 }
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-async function playSeq(items,btn){
+async function playSeq(items,btn,onItem,from){
   stopAll();await wait(50);seqStop=false;
   if(btn)btn.dataset.playing='1';
-  for(const it of items){if(seqStop)break;if(!it.silent)await play(it.key,it.text,it.slow,it.lang);if(seqStop)break;await wait(it.gap||900)}
+  for(let k=from||0;k<items.length;k++){const it=items[k];if(seqStop)break;if(onItem)onItem(it,k);if(it.beep)await beepNow();else if(!it.silent)await play(it.key,it.text,it.slow,it.lang);if(seqStop)break;await wait(it.gap||900)}
   if(btn)delete btn.dataset.playing;
   seqStop=true;
 }
@@ -323,7 +324,7 @@ function header(){
   const doneN=L.filter(l=>S.progress[l.id]&&S.progress[l.id].done).length;
   const nextIdx=L.findIndex(l=>!(S.progress[l.id]&&S.progress[l.id].done));
   if(helper){
-    h.innerHTML=`<div class="top"><h1>English lessons</h1><div class="row"><span class="who">${esc(S.me.name)} · helper</span><button id="logout">Log out</button></div></div>
+    h.innerHTML=`<div class="top"><h1>English lessons</h1><div class="row"><span class="who">${esc(S.me.name)} · teacher</span><button id="logout">Log out</button></div></div>
     <p class="sub">${esc(S.student)}: ${doneN} of ${L.length} lessons done in month 1</p>
     <div class="tabs">${[['progress','His progress'],['tasks','Your tasks'],['questions','Add questions'],['plan','Plan']].map(t=>`<button data-tab="${t[0]}" class="${tab===t[0]?'on':''}">${t[1]}</button>`).join('')}</div>`;
   }else{
@@ -383,16 +384,58 @@ function carScript(l){
    {n:4,title:'Ponavljanje',text:`${l.car.recap}\n\nNove reči:\n${l.words.map(w=>`${w[0]} – ${w[1]}`).join('\n')}`}];
 }
 function srVoice(){try{return speechSynthesis.getVoices().find(v=>/^(sr|hr|bs)[-_]?/i.test(v.lang))||null}catch(e){return null}}
-function carItems(l){
-  const out=[];const srOK=!!srVoice();
-  const part=(n,fallback)=>{const key=`${l.id}-car${n}`;if(S.audio[key])out.push({key,text:'',gap:800});else fallback()};
-  part(1,()=>{if(srOK)out.push({key:'',text:l.car.intro,lang:'sr',gap:700});l.theory.examples.forEach((e,k)=>{out.push({key:`${l.id}-e${k+1}`,text:plain(e[0]),gap:600});out.push({key:'',text:plain(e[0]),gap:Math.max(2500,plain(e[0]).split(' ').length*650),silent:true})})});
-  part(2,()=>{l.dialog.lines.forEach((d,k)=>out.push({key:`${l.id}-l${k+1}`,text:d[1],gap:700}));l.dialog.lines.forEach((d,k)=>{if(d[0]==='Aleksandar')out.push({key:'',text:d[1],silent:true,gap:Math.max(3000,d[1].split(' ').length*700)});else out.push({key:`${l.id}-l${k+1}`,text:d[1],gap:500})})});
-  part(3,()=>{l.speak.forEach((s,k)=>{out.push({key:`${l.id}-s${k+1}`,text:s[0],gap:10000});out.push({key:'',text:s[3]||s[2],gap:1500})})});
-  part(4,()=>{if(srOK)out.push({key:'',text:l.car.recap,lang:'sr',gap:700});l.words.forEach(w=>out.push({key:'',text:w[0],gap:1500}))});
-  return out;
+const CUE={
+ start:{sr:'Lekcija u kolima. Slušajte i govorite naglas.',en:'Car lesson. Listen and speak.'},
+ p1:{sr:'Prvi deo. Slušajte i ponovite posle zvuka.',en:'Part one. Listen. After the beep, repeat.'},
+ p2a:{sr:'Drugi deo. Slušajte razgovor.',en:'Part two. Listen to the conversation.'},
+ p2b:{sr:'Sada ste Vi Aleksandar. Posle zvuka, recite njegovu rečenicu.',en:'Now you are Aleksandar. After the beep, say his sentence.'},
+ p3:{sr:'Treći deo. Odgovorite na pitanje posle zvuka.',en:'Part three. Answer the question after the beep.'},
+ ex:{sr:'Na primer:',en:'For example:'},
+ p4:{sr:'Četvrti deo. Nove reči. Ponovite posle zvuka.',en:'Part four. New words. Repeat after the beep.'},
+ end:{sr:'Bravo. Kraj lekcije.',en:'Well done. That is the end of the lesson.'}};
+function cue(k,part){const c=CUE[k],sr=!!srVoice();return{key:'',text:sr?c.sr:c.en,lang:sr?'sr':'en',gap:500,part}}
+const beep=(gap,part)=>({beep:true,gap,part});
+function carParts(l){return [
+  {n:1,sr:'Primeri – slušajte i ponovite',what:'Čujete rečenicu, pa zvuk. Posle zvuka ponovite rečenicu naglas. Zatim je čujete još jednom.'},
+  {n:2,sr:'Razgovor – Vi ste Aleksandar',what:'Prvo slušate ceo razgovor. Zatim ga čujete ponovo, ali posle zvuka Vi izgovarate Aleksandrove rečenice.'},
+  {n:3,sr:'Pitanja – Vaš red',what:'Čujete pitanje, pa zvuk. Odgovorite naglas (imate oko 10 sekundi). Zatim čujete primer dobrog odgovora.'},
+  {n:4,sr:'Nove reči',what:'Čujete reč, pa zvuk. Ponovite reč naglas.'}]}
+function carItems(l,withStart){
+  const out=[];if(withStart)out.push(cue('start',0));
+  const srOK=!!srVoice();
+  const part=(n,fallback)=>{const key=`${l.id}-car${n}`;if(S.audio[key])out.push({key,text:'',gap:800,part:n});else fallback()};
+  const say=t=>Math.max(2500,t.split(' ').length*650);
+  part(1,()=>{out.push(cue('p1',1));if(srOK)out.push({key:'',text:l.car.intro,lang:'sr',gap:700,part:1});
+    l.theory.examples.forEach((e,k)=>{const t=plain(e[0]);out.push({key:`${l.id}-e${k+1}`,text:t,gap:300,part:1},beep(say(t),1),{key:`${l.id}-e${k+1}`,text:t,gap:1200,part:1})})});
+  part(2,()=>{out.push(cue('p2a',2));l.dialog.lines.forEach((d,k)=>out.push({key:`${l.id}-l${k+1}`,text:d[1],gap:600,part:2}));
+    out.push({gap:800,silent:true,part:2},cue('p2b',2));
+    l.dialog.lines.forEach((d,k)=>{if(d[0]==='Aleksandar')out.push(beep(Math.max(3000,d[1].split(' ').length*700),2),{key:`${l.id}-l${k+1}`,text:d[1],gap:900,part:2});else out.push({key:`${l.id}-l${k+1}`,text:d[1],gap:400,part:2})})});
+  part(3,()=>{out.push(cue('p3',3));l.speak.forEach((s,k)=>{out.push({key:`${l.id}-s${k+1}`,text:s[0],gap:300,part:3},beep(10000,3),cue('ex',3),{key:'',text:s[3]||s[2],gap:1500,part:3})})});
+  part(4,()=>{out.push(cue('p4',4));if(srOK)out.push({key:'',text:l.car.recap,lang:'sr',gap:700,part:4});l.words.forEach(w=>{const t=w[0];out.push({key:'',text:t,gap:200,part:4},beep(1800,4))})});
+  out.push(cue('end',5));return out;
 }
-function carWeek(week){return L.filter(l=>l.week===week).flatMap(carItems)}
+let actx=null;
+function beepNow(){return new Promise(res=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.setValueAtTime(0.0001,actx.currentTime);g.gain.exponentialRampToValueAtTime(0.4,actx.currentTime+0.02);g.gain.exponentialRampToValueAtTime(0.0001,actx.currentTime+0.25);o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+0.27);setTimeout(res,300)}catch(e){res()}})}
+function carWeek(week){return L.filter(l=>l.week===week).flatMap((l,k)=>carItems(l,k===0))}
+
+function carView(kind,idx){
+  stopAll();view={name:'car',kind,idx};header();
+  const ls=kind==='w'?L.filter(l=>l.week===idx):[L[idx]];
+  const items=kind==='w'?carWeek(idx):carItems(L[idx],true);
+  const parts=carParts(ls[0]);
+  $('page').innerHTML=`<h2>🎧 U kolima</h2>
+   <p class="lead">${kind==='w'?`Nedelja ${idx}: ${ls.length} lekcija zaredom.`:`Lekcija: „${esc(ls[0].title[0])}”.`} Samo slušate i govorite naglas – ne morate gledati u telefon. Trajanje: oko ${Math.max(5,Math.round(items.reduce((a,it)=>a+(it.gap||900)+(it.text?it.text.split(' ').length*450:300),0)/60000))} min${kind==='w'?'':'.'}</p>
+   <div class="ex"><p><b>Kako ide:</b> kada čujete <b>zvuk „bip”</b>, Vaš je red da govorite.</p></div>
+   <div id="carparts">${parts.map(p=>`<div class="cp" data-cp="${p.n}"><b>${p.n}. ${esc(p.sr)}</b><span>${esc(p.what)}</span></div>`).join('')}</div>
+   <p class="lead" id="carnow" style="min-height:1.5em"></p>
+   <div class="row"><button class="go" id="carbtn" data-carplay="1">▶ Počni</button><button data-carnext="1">Sledeći deo ⏭</button><button data-home="1">Početna</button></div>`;
+  view.items=items;view.pos=0;
+}
+function carGo(from){
+  const items=view.items,btn=$('carbtn');btn.textContent='■ Zaustavi';
+  playSeq(items,btn,(it,k)=>{view.pos=k;document.querySelectorAll('.cp').forEach(e=>e.classList.toggle('on',+e.dataset.cp===it.part));
+    $('carnow').textContent=it.beep?'🔔 Vaš red – govorite naglas':it.part===5?'Kraj ✓':'Slušajte…'},from).then(()=>{if(view.name==='car'){btn.textContent=view.pos>=items.length-1?'↺ Ponovo':'▶ Nastavi'}});
+}
 
 /* ================= lesson player ================= */
 function seedPick(arr,n,seed){const a=arr.slice();let s=0;for(const c of seed)s=(s*31+c.charCodeAt(0))%2147483647;for(let i=a.length-1;i>0;i--){s=(s*16807)%2147483647;const j=s%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,n)}
@@ -456,9 +499,9 @@ function lessonView(i){
   if(st==='done'){const sc=scores(l,P);const fb=S.feedback[l.id];
     body=`<h2>Bravo!</h2><p class="lead">Lekcija „${esc(l.title[0])}” je završena i sačuvana.</p>
     <div class="score">${sc.map(s=>`<div class="sc"><span>${s[0]}</span><div class="bar"><i style="width:${s[2]?Math.round(100*s[1]/s[2]):0}%"></i></div><span>${s[1]}/${s[2]}</span></div>`).join('')}</div>
-    ${fb&&fb.text?`<div class="fb"><b>Poruka za Vas:</b><br>${esc(fb.text)}</div>`:''}
+    ${fb&&fb.text?`<div class="fb"><b>Poruka od Nine:</b><br>${esc(fb.text)}</div>`:''}
     <div class="row">${i+1<L.length?`<button class="go" data-open="${i+1}">Sledeća lekcija →</button>`:''}<button data-carl="${i}">🎧 Ponovite u kolima</button><button data-home="1">Početna</button></div>`}
-  const fbTop=S.feedback[l.id]&&S.feedback[l.id].text&&st!=='done'&&P.step===0?`<div class="fb"><b>Poruka za Vas:</b><br>${esc(S.feedback[l.id].text)}</div>`:'';
+  const fbTop=S.feedback[l.id]&&S.feedback[l.id].text&&st!=='done'&&P.step===0?`<div class="fb"><b>Poruka od Nine:</b><br>${esc(S.feedback[l.id].text)}</div>`:'';
   const half=HALF[st];
   $('page').innerHTML=`<div class="steps">${steps.map((s,k)=>`${s==='review'||(s==='find'&&steps[k-1]==='summary')?'<b class="sep">|</b>':''}<i class="${k<P.step?'d':k===P.step?'n':''}" title="${STEPNAME[s]}"></i>`).join('')}</div>
    ${half?`<span class="half ${half}">${half==='t'?'Teorija':'Praksa'}</span>`:''}
@@ -597,7 +640,9 @@ document.addEventListener('click',async e=>{
   if(d.refresh){await loadState();helperView();return}
   if(d.open!==undefined){lessonView(+d.open);window.scrollTo(0,0);return}
   if(d.home){homeView();window.scrollTo(0,0);return}
-  if(d.car||d.carl!==undefined){const t0=b.dataset.label||b.textContent;b.dataset.label=t0;if(b.dataset.playing){stopAll();delete b.dataset.playing;b.textContent=t0;return}b.textContent='■ Zaustavi';playSeq(d.car?carWeek(+d.car):carItems(L[+d.carl]),b).then(()=>{b.textContent=t0});return}
+  if(d.car||d.carl!==undefined){carView(d.car?'w':'l',d.car?+d.car:+d.carl);return}
+  if(d.carplay){beepNow();if(b.dataset.playing){stopAll();delete b.dataset.playing;b.textContent='▶ Nastavi';return}const it=view.items;carGo(view.pos>=it.length-1?0:view.pos);return}
+  if(d.carnext){const it=view.items;const curP=(it[view.pos]||{}).part||0;let k=it.findIndex((x,j)=>j>view.pos&&x.part>curP&&x.part>0);if(k<0)k=0;stopAll();delete $('carbtn').dataset.playing;view.pos=k;setTimeout(()=>carGo(k),120);return}
   if(d.read){const pg=parseInt(($('rdp')||{}).value,10)||0;const r=S.progress._reading||(S.progress._reading={log:[]});r.log=r.log||[];r.log.push({t:Date.now(),p:pg});saveLesson('_reading',true);homeView();return}
   if(d.say){stopAll();tts(d.say,0.85);return}
   if(d.line!==undefined){play(d.line,d.text,!!d.slow);return}
