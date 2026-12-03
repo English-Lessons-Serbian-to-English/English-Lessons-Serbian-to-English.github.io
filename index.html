@@ -147,17 +147,22 @@ summary{cursor:pointer;font-weight:700;padding:10px 0;font-size:18px}
 <div id="demo" class="demo" hidden>Demo: nije podešeno čuvanje na serveru – napredak se čuva samo na ovom uređaju. (PIN 1111 = učenik, 2222 = Nina)</div>
 <header class="band"><div class="wrap" id="hdr"></div></header>
 <main class="band"><div class="wrap" id="page"></div></main>
-<script src="config.js?v=1796329733"></script>
-<script src="lessons-w1.js?v=1796329733"></script>
-<script src="lessons-w2.js?v=1796329733"></script>
-<script src="lessons-w3.js?v=1796329733"></script>
-<script src="lessons-w4.js?v=1796329733"></script>
-<script src="roadmap.js?v=1796329733"></script>
+<script src="config.js?v=1796331510"></script>
+<script src="lessons-w1.js?v=1796331510"></script>
+<script src="lessons-w2.js?v=1796331510"></script>
+<script src="lessons-w3.js?v=1796331510"></script>
+<script src="lessons-w4.js?v=1796331510"></script>
+<script src="theory-w1.js?v=1796331510"></script>
+<script src="theory-w2.js?v=1796331510"></script>
+<script src="theory-w3.js?v=1796331510"></script>
+<script src="theory-w4.js?v=1796331510"></script>
+<script src="roadmap.js?v=1796331510"></script>
 <script>
 {
 /* ================= basics ================= */
 const API=(window.APP_CONFIG&&window.APP_CONFIG.API_URL)||'';
 const C=window.COURSE,L=C.lessons,RM=window.ROADMAP;
+(function(){const U=window.UPD||{};for(const l of L){const u=U[l.id];if(!u)continue;['theory','spelling','write','car','en'].forEach(k=>{if(u[k]!==undefined)l[k]=u[k]})}})();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const md=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
@@ -530,7 +535,7 @@ function startPreview(){
   HS=S;PREVIEW=true;LANG='en';
   C.weeks.forEach(w=>{w._sr=w.sr;w.sr=w.en});
   L.forEach(l=>{l._orig=JSON.stringify(l);l.title[0]=l.title[1];l.theme[0]=l.theme[1];const t=l.theory;t.term=t.en;
-    if(l.en){const e=l.en;t.learn=e.learn;t.examples=e.examples;t.findQ=e.findQ;t.find=t.find.map((f,k)=>[f[0],f[1],(e.findQs||{})[k]]);t.practice=e.practice;l.spelling=e.spelling;l.write=e.write;l.car=e.car;l._hasEn=true}});
+    if(l.en){const e=l.en;t.learn=e.learn;t.examples=e.examples||t.examples.map(x=>[x[0],'']);t.findQ=e.findQ;t.find=t.find.map((f,k)=>[f[0],f[1],(e.findQs||{})[k]]);t.practice=e.practice;l.spelling=e.spelling;l.write=e.write;l.car=e.car;l._hasEn=true}});
   Object.assign(STEPNAME,STEPNAME_EN);Object.assign(TAGN,TAGN_EN);
   S={...HS,me:{name:'Aleksandar',role:'student'},progress:ls.get('el-preview',{}),feedback:{}};
   $('demo').hidden=false;$('demo').innerHTML='Preview in English – this is what Aleksandar sees (in Serbian). Nothing here is saved to his account. <button class="sm" data-endpreview="1">Exit preview</button> <button class="sm" data-resetpreview="1">Reset preview</button>';
