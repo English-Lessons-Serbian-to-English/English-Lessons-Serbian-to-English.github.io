@@ -117,6 +117,7 @@ textarea{min-height:110px;resize:vertical}
 .task .m{font-size:14px;color:var(--mute)}
 .task.ok .t::before{content:"✓ ";color:var(--ok);font-weight:800}
 details{margin:0 0 12px}
+.steps .sep{color:#999;font-weight:400;margin:0 4px}
 summary{cursor:pointer;font-weight:700;padding:10px 0;font-size:18px}
 .pill{display:inline-block;font-size:13px;padding:2px 8px;border-radius:20px;background:var(--panel);color:var(--mute);font-weight:600}
 .pill.ok{background:var(--okbg);color:var(--ok)}
@@ -144,12 +145,12 @@ summary{cursor:pointer;font-weight:700;padding:10px 0;font-size:18px}
 <div id="demo" class="demo" hidden>Demo: nije podešeno čuvanje na serveru – napredak se čuva samo na ovom uređaju. (PIN 1111 = učenik, 2222 = Nina)</div>
 <header class="band"><div class="wrap" id="hdr"></div></header>
 <main class="band"><div class="wrap" id="page"></div></main>
-<script src="config.js?v=1796328234"></script>
-<script src="lessons-w1.js?v=1796328234"></script>
-<script src="lessons-w2.js?v=1796328234"></script>
-<script src="lessons-w3.js?v=1796328234"></script>
-<script src="lessons-w4.js?v=1796328234"></script>
-<script src="roadmap.js?v=1796328234"></script>
+<script src="config.js?v=1796328535"></script>
+<script src="lessons-w1.js?v=1796328535"></script>
+<script src="lessons-w2.js?v=1796328535"></script>
+<script src="lessons-w3.js?v=1796328535"></script>
+<script src="lessons-w4.js?v=1796328535"></script>
+<script src="roadmap.js?v=1796328535"></script>
 <script>
 {
 /* ================= basics ================= */
@@ -405,11 +406,11 @@ const tok=s=>s.replace(/[.,?!]/g,'').split(/\s+/).filter(Boolean);
 function findItems(l){return l.theory.find.map(f=>{const o=[...new Set(tok(f[0]))];return{q:f[2]||l.theory.findQ,sent:f[0],o,c:o.findIndex(x=>x.toLowerCase()===f[1].toLowerCase())}})}
 function extrasFor(l,type){return (S.extras||[]).filter(x=>x.lessonId===l.id&&x.type===type)}
 function stepsFor(l){
-  const s=[];if(reviewItems(l).length)s.push('review');s.push('learn','find','practice','spelling','words','listen','roleplay');
+  const s=['learn','spellrule','words','summary'];if(reviewItems(l).length)s.push('review');s.push('find','practice','spelling','wordquiz','listen','roleplay');
   if(extrasFor(l,'mc').length)s.push('extra');s.push('speak');if(l.write)s.push('write');s.push('done');return s;
 }
-const STEPNAME={review:'Ponavljanje',learn:'Naučite',find:'Pronađite',practice:'Vežbajte',spelling:'Pravopis',words:'Nove reči',listen:'Slušanje',roleplay:'Uloga',extra:'Dodatna pitanja',speak:'Govor',write:'Pisanje',done:'Kraj'};
-const HALF={review:'t',learn:'t',find:'t',practice:'t',spelling:'t',words:'p',listen:'p',roleplay:'p',extra:'p',speak:'p',write:'p'};
+const STEPNAME={spellrule:'Pravopis – pravilo',summary:'Pregled teorije',wordquiz:'Reči – test',review:'Ponavljanje',learn:'Naučite',find:'Pronađite',practice:'Vežbajte',spelling:'Pravopis – vežba',words:'Nove reči',listen:'Slušanje',roleplay:'Uloga',extra:'Dodatna pitanja',speak:'Govor',write:'Pisanje',done:'Kraj'};
+const HALF={learn:'t',spellrule:'t',words:'t',summary:'t',review:'p',find:'p',practice:'p',spelling:'p',wordquiz:'p',listen:'p',roleplay:'p',extra:'p',speak:'p',write:'p'};
 function mcBlock(prefix,items,P,showWhy){
   return items.map((it,k)=>{const key=prefix+k;const a=P.answers[key];const answered=a!==undefined;
     return `<div class="q"><span class="qt">${esc(it.q)}</span>${it.sent?`<p class="sent" lang="en">${esc(it.sent)}</p>`:''}${it.big?`<p class="sent" lang="en">${esc(it.big)}</p>`:''}<div class="opts">${it.o.map((o,j)=>{let cls='';if(answered){if(j===it.c)cls='right';else if(j===a)cls='wrong'}return `<button class="opt ${cls}" data-ans="${key}" data-v="${j}" ${answered?'disabled':''}>${esc(o)}</button>`}).join('')}</div>
@@ -426,12 +427,18 @@ function lessonView(i){
   if(st==='learn'){body=`<h2>${esc(t.term)} <span class="hint">(${esc(t.en)})</span></h2>${legendFor([...t.learn,...t.examples.map(e=>e[0])])}
     <div class="ex">${t.learn.map(p=>`<p>${tagged(p)}</p>`).join('')}</div>
     <h3>Primeri – poslušajte i ponovite naglas</h3><div class="dlg">${t.examples.map((e,k)=>`<div class="exl"><div class="pb"><button data-line="${l.id}-e${k+1}" data-text="${esc(plain(e[0]))}" aria-label="Poslušaj">▶</button><button data-line="${l.id}-e${k+1}" data-text="${esc(plain(e[0]))}" data-slow="1" aria-label="Sporije">🐢</button></div><span class="en2" lang="en">${tagged(e[0])}</span><span class="tr">${esc(e[1])}</span></div>`).join('')}</div>`}
-  if(st==='find'){body=`<h2>Pronađite</h2><p class="lead">Dodirnite pravu reč u rečenici.</p>`+mcBlock('fd',findItems(l),P)}
+  if(st==='find'){body=`<h2>Pronađite</h2><p class="lead">Praksa počinje. Dodirnite pravu reč u rečenici.</p>`+mcBlock('fd',findItems(l),P)}
   if(st==='practice'){body=`<h2>Vežbajte</h2><p class="lead">${esc(t.term)}: izaberite tačan odgovor. Posle svakog odgovora pročitajte objašnjenje.</p>`+mcBlock('g',t.practice.map(g=>({q:g[0],o:g[1],c:g[2],why:g[3]})),P,true)}
-  if(st==='spelling'){body=`<h2>Pravopis</h2><div class="ex"><p>${tagged(l.spelling.tip)}</p></div>`+mcBlock('sp',l.spelling.items.map(g=>({q:g[0],o:g[1],c:g[2],why:g[3]})),P,true)}
-  if(st==='words'){body=`<h2>Nove reči</h2><p class="lead">Tema: ${esc(l.theme[0])}. Poslušajte (▶), ponovite naglas, pa mali test.</p>
-    <div class="words">${l.words.map(w=>`<div class="wc"><button data-say="${esc(w[0].replace(/^to /,''))}" aria-label="Poslušaj">▶</button><b>${esc(w[0])}</b><span>${esc(w[1])}</span></div>`).join('')}</div>
-    <h3>Šta znači?</h3>`+mcBlock('wq',wordQuiz(l).map(x=>({q:'Šta znači:',big:x.q,o:x.o,c:x.c})),P)}
+  if(st==='spellrule'){body=`<h2>Pravopis – pravilo</h2><p class="lead">Pročitajte pravilo. Vežbaćemo ga u drugom delu lekcije.</p><div class="ex"><p>${tagged(l.spelling.tip)}</p></div>`}
+  if(st==='summary'){body=`<h2>Pregled teorije</h2><p class="lead">To je teorija za danas. Pročitajte još jednom, pa prelazimo na vežbe.</p>
+    <div class="ex"><p><b>${esc(t.term)} (${esc(t.en)})</b></p>${t.learn.map(p=>`<p>${tagged(p)}</p>`).join('')}</div>
+    <div class="ex"><p><b>Pravopis:</b> ${tagged(l.spelling.tip)}</p></div>
+    <div class="ex"><p><b>Nove reči:</b> ${l.words.map(w=>`<span lang="en">${esc(w[0])}</span> – ${esc(w[1])}`).join(' · ')}</p></div>
+    <p class="lead" style="margin-top:14px">Sledeće: <b>Praksa</b> – vežbe, slušanje, razgovor i govor.</p>`}
+  if(st==='spelling'){body=`<h2>Pravopis – vežba</h2><details class="ex"><summary>Podsetnik: pravilo</summary><p>${tagged(l.spelling.tip)}</p></details>`+mcBlock('sp',l.spelling.items.map(g=>({q:g[0],o:g[1],c:g[2],why:g[3]})),P,true)}
+  if(st==='words'){body=`<h2>Nove reči</h2><p class="lead">Tema: ${esc(l.theme[0])}. Poslušajte (▶) i ponovite naglas. Test je u drugom delu lekcije.</p>
+    <div class="words">${l.words.map(w=>`<div class="wc"><button data-say="${esc(w[0].replace(/^to /,''))}" aria-label="Poslušaj">▶</button><b>${esc(w[0])}</b><span>${esc(w[1])}</span></div>`).join('')}</div>`}
+  if(st==='wordquiz'){body=`<h2>Reči – test</h2><p class="lead">Šta znači ova reč?</p>`+mcBlock('wq',wordQuiz(l).map(x=>({q:'Šta znači:',big:x.q,o:x.o,c:x.c})),P)}
   if(st==='listen'){const showT=P.answers.showText;
     body=`<h2>Slušanje</h2><p class="lead">${esc(l.dialog.sr)} Poslušajte razgovor (možete više puta), pa odgovorite.</p>
     <div class="row" style="margin:0 0 16px"><button class="go sm" data-dlg="1">▶ Pusti razgovor</button><button class="sm" data-dlg="slow">🐢 Sporije</button><button class="sm" data-stopall="1">■ Stop</button></div>`+
@@ -453,7 +460,7 @@ function lessonView(i){
     <div class="row">${i+1<L.length?`<button class="go" data-open="${i+1}">Sledeća lekcija →</button>`:''}<button data-carl="${i}">🎧 Ponovite u kolima</button><button data-home="1">Početna</button></div>`}
   const fbTop=S.feedback[l.id]&&S.feedback[l.id].text&&st!=='done'&&P.step===0?`<div class="fb"><b>Poruka za Vas:</b><br>${esc(S.feedback[l.id].text)}</div>`:'';
   const half=HALF[st];
-  $('page').innerHTML=`<div class="steps">${steps.map((s,k)=>`<i class="${k<P.step?'d':k===P.step?'n':''}" title="${STEPNAME[s]}"></i>`).join('')}</div>
+  $('page').innerHTML=`<div class="steps">${steps.map((s,k)=>`${s==='review'||(s==='find'&&steps[k-1]==='summary')?'<b class="sep">|</b>':''}<i class="${k<P.step?'d':k===P.step?'n':''}" title="${STEPNAME[s]}"></i>`).join('')}</div>
    ${half?`<span class="half ${half}">${half==='t'?'Teorija':'Praksa'}</span>`:''}
    <p class="saved" style="margin:0 0 14px">${STEPNAME[st]} · korak ${P.step+1} od ${steps.length} · <span id="saved"></span></p>${fbTop}${body}
    ${st!=='done'?`<div class="nav"><button data-back="1">${P.step?'← Nazad':'← Početna'}</button><button class="go" data-fwd="1">${steps[P.step+1]==='done'?'Završi lekciju ✓':'Dalje →'}</button></div>`:''}`;
