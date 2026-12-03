@@ -147,16 +147,16 @@ summary{cursor:pointer;font-weight:700;padding:10px 0;font-size:18px}
 <div id="demo" class="demo" hidden>Demo: nije podešeno čuvanje na serveru – napredak se čuva samo na ovom uređaju. (PIN 1111 = učenik, 2222 = Nina)</div>
 <header class="band"><div class="wrap" id="hdr"></div></header>
 <main class="band"><div class="wrap" id="page"></div></main>
-<script src="config.js?v=1796331510"></script>
-<script src="lessons-w1.js?v=1796331510"></script>
-<script src="lessons-w2.js?v=1796331510"></script>
-<script src="lessons-w3.js?v=1796331510"></script>
-<script src="lessons-w4.js?v=1796331510"></script>
-<script src="theory-w1.js?v=1796331510"></script>
-<script src="theory-w2.js?v=1796331510"></script>
-<script src="theory-w3.js?v=1796331510"></script>
-<script src="theory-w4.js?v=1796331510"></script>
-<script src="roadmap.js?v=1796331510"></script>
+<script src="config.js?v=1796331781"></script>
+<script src="lessons-w1.js?v=1796331781"></script>
+<script src="lessons-w2.js?v=1796331781"></script>
+<script src="lessons-w3.js?v=1796331781"></script>
+<script src="lessons-w4.js?v=1796331781"></script>
+<script src="theory-w1.js?v=1796331781"></script>
+<script src="theory-w2.js?v=1796331781"></script>
+<script src="theory-w3.js?v=1796331781"></script>
+<script src="theory-w4.js?v=1796331781"></script>
+<script src="roadmap.js?v=1796331781"></script>
 <script>
 {
 /* ================= basics ================= */
@@ -685,17 +685,17 @@ function hProgress(){
   return `<h2>${esc(S.student)}’s progress</h2><p class="lead">${doneN} of ${L.length} lessons done${last?` · last activity ${fmtDate(last)}`:''} · reading logged: ${rd.reduce((a,x)=>a+(+x.p||0),0)} pages (${rd.length} sessions).</p>${rows}
   <div class="row"><button class="sm" data-refresh="1">↻ Refresh</button></div>`;
 }
-function lineList(l){return l.theory.examples.map((e,k)=>({key:`${l.id}-e${k+1}`,who:'Example',text:plain(e[0])})).concat(l.dialog.lines.map((d,k)=>({key:`${l.id}-l${k+1}`,who:d[0],text:d[1]}))).concat(l.speak.map((s,k)=>({key:`${l.id}-s${k+1}`,who:'Question',text:s[0]})))}
+function lineList(l){return l.theory.examples.map((e,k)=>({key:`${l.id}-e${k+1}`,who:'Example',text:plain(e[0])}))}
 function carList(l){return carScript(l).map(c=>({key:`${l.id}-car${c.n}`,who:`Car episode · part ${c.n}: ${c.title}`,text:c.text,car:true}))}
 function hTasks(){
   return `<h2>Your tasks</h2>
-  <div class="card"><b>1. Most important: car episodes.</b> Every lesson has a short car episode in 4 parts. Read each part’s script aloud and record it (or record on your phone’s voice memos and upload). Where it says [PAUZA], stay silent for about 3 seconds (10 seconds where marked). Speak slowly and clearly. Do each week before he reaches it.<br><br>
-  <b>2. Optional: example sentences and dialogue lines</b>, so the lessons use your voice instead of the computer voice.<br><br>
+  <div class="card"><b>1. Most important: car episodes.</b> Every lesson has a short car episode in 2 parts. Read each part’s script aloud and record it (or record on your phone’s voice memos and upload). Where it says [PAUZA], stay silent for about 3 seconds so he can repeat. Speak slowly and clearly. Do each week before he reaches it.<br><br>
+  <b>2. Optional: example sentences</b>, so the lessons use your voice instead of the computer voice.<br><br>
   <b>3. Weekly:</b> listen to 1–2 of his voice notes in <i>His progress</i> and leave a short encouraging message in Serbian; add 2–3 real-life questions in <i>Add questions</i>.</div>`+
   C.weeks.map(w=>{const ls_=L.filter(l=>l.week===w.n);const cars=ls_.flatMap(carList);const lines=ls_.flatMap(lineList);const nc=cars.filter(x=>S.audio[x.key]).length,nl=lines.filter(x=>S.audio[x.key]).length;
     return `<details ${w.n===firstOpenWeek()?'open':''}><summary>Week ${w.n}: ${esc(w.en)} <span class="pill ${nc===cars.length?'ok':''}">car ${nc}/${cars.length}</span> <span class="pill ${nl===lines.length?'ok':''}">lines ${nl}/${lines.length}</span></summary>
     ${ls_.map(l=>`<h3 style="margin-top:14px">${L.indexOf(l)+1}. ${esc(l.title[1])} <span class="hint">– ${esc(l.theory.en)}</span></h3>${carList(l).map(x=>taskRow(x)).join('')}
-     <details style="margin:6px 0 0"><summary style="font-size:16px">Optional: example sentences and dialogue lines (${lineList(l).filter(x=>S.audio[x.key]).length}/${lineList(l).length})</summary>${lineList(l).map(x=>taskRow(x)).join('')}</details>`).join('')}</details>`}).join('');
+     <details style="margin:6px 0 0"><summary style="font-size:16px">Optional: example sentences (${lineList(l).filter(x=>S.audio[x.key]).length}/${lineList(l).length})</summary>${lineList(l).map(x=>taskRow(x)).join('')}</details>`).join('')}</details>`}).join('');
 }
 function firstOpenWeek(){for(const w of C.weeks){const all=L.filter(l=>l.week===w.n).flatMap(carList);if(all.some(x=>!S.audio[x.key]))return w.n}return 0}
 function findTask(key){const l=L.find(z=>key.startsWith(z.id+'-'));return carList(l).concat(lineList(l)).find(z=>z.key===key)}
