@@ -119,6 +119,21 @@ details{margin:0 0 12px}
 summary{cursor:pointer;font-weight:700;padding:10px 0;font-size:18px}
 .pill{display:inline-block;font-size:13px;padding:2px 8px;border-radius:20px;background:var(--panel);color:var(--mute);font-weight:600}
 .pill.ok{background:var(--okbg);color:var(--ok)}
+.tg{border-radius:5px;padding:0 4px;font-weight:700;white-space:nowrap}
+.tg-S{background:#dbe8ff;color:#123a8a}.tg-V{background:#ffe0de;color:#9a1c14}.tg-O{background:#dcf3e3;color:#1c6b3a}.tg-P{background:#efe1ff;color:#5b2591}.tg-T{background:#ffecd2;color:#8a4a00}
+.tg-N{background:#d7f2f2;color:#0e5f5f}.tg-Z{background:#dbe8ff;color:#123a8a}.tg-A{background:#dcf3e3;color:#1c6b3a}.tg-D{background:#ffecd2;color:#8a4a00}.tg-R{background:#efe1ff;color:#5b2591}.tg-C{background:#f1e6da;color:#6b4320}.tg-X{background:#e8e8ec;color:#3a3a48}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;font-size:14px}
+.half{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:20px;margin:0 0 8px}
+.half.t{background:#13386e;color:#fff}.half.p{background:#c8282e;color:#fff}
+.exl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.exl:last-child{border:0}.exl .en2{font-size:19px;line-height:1.5}.exl .tr{color:var(--mute);font-size:15px;grid-column:2}
+.exl .pb{display:flex;flex-direction:column;gap:4px;grid-row:span 2}.exl .pb button{min-height:40px;width:44px;padding:0;font-size:14px}
+.sent{font-size:22px;font-weight:700;margin:0 0 10px}
+.dl.me{background:var(--sel);border-radius:8px;padding:8px}
+.dl.now{outline:3px solid var(--red);border-radius:8px}
+.model{background:var(--okbg);border-radius:8px;padding:8px 12px;margin-top:8px;font-size:16px}
+.script{white-space:pre-wrap;background:var(--panel);border-radius:10px;padding:12px 14px;font-size:16px;line-height:1.6;margin:6px 0 10px}
+@media(prefers-color-scheme:dark){.tg{filter:brightness(.85) saturate(1.2)}}
 @media(max-width:600px){body{font-size:17px}.next{grid-template-columns:minmax(0,1fr)}.next button{width:100%}.nav button{flex:1}.sc{grid-template-columns:6.5em minmax(0,1fr) 3em}.tbl{font-size:14px}.task{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:no-preference){#page{animation:in .3s ease-out}}
 @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -129,7 +144,11 @@ summary{cursor:pointer;font-weight:700;padding:10px 0;font-size:18px}
 <header class="band"><div class="wrap" id="hdr"></div></header>
 <main class="band"><div class="wrap" id="page"></div></main>
 <script src="config.js"></script>
-<script src="lessons.js"></script>
+<script src="lessons-w1.js"></script>
+<script src="lessons-w2.js"></script>
+<script src="lessons-w3.js"></script>
+<script src="lessons-w4.js"></script>
+<script src="roadmap.js"></script>
 <script>
 {
 /* ================= basics ================= */
@@ -220,18 +239,18 @@ function bestVoice(){try{const vs=speechSynthesis.getVoices().filter(v=>/^en[-_]
 try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{bv=bestVoice()}}catch(e){}
 let cur=null,seqStop=true;
 function stopAll(){seqStop=true;try{speechSynthesis.cancel()}catch(e){}if(cur){cur.pause();cur=null}}
-function tts(text,rate){return new Promise(res=>{try{const u=new SpeechSynthesisUtterance(text);u.rate=rate||0.92;bv=bv||bestVoice();if(bv){u.voice=bv;u.lang=bv.lang}else u.lang='en-GB';u.onend=res;u.onerror=res;speechSynthesis.cancel();speechSynthesis.speak(u);setTimeout(res,Math.max(4000,text.length*140))}catch(e){res()}})}
-async function play(key,text,slow){
+function tts(text,rate,lang){return new Promise(res=>{try{const u=new SpeechSynthesisUtterance(text);u.rate=rate||0.92;if(lang==='sr'){const v=srVoice();if(!v){res();return}u.voice=v;u.lang=v.lang}else{bv=bv||bestVoice();if(bv){u.voice=bv;u.lang=bv.lang}else u.lang='en-GB'}u.onend=res;u.onerror=res;speechSynthesis.cancel();speechSynthesis.speak(u);setTimeout(res,Math.max(4000,text.length*140))}catch(e){res()}})}
+async function play(key,text,slow,lang){
   try{speechSynthesis.cancel()}catch(e){}if(cur){cur.pause();cur=null}
-  let url=null;try{url=await clipUrl(key)}catch(e){}
-  if(!url)return tts(text,slow?0.72:0.92);
+  let url=null;if(key){try{url=await clipUrl(key)}catch(e){}}
+  if(!url)return text?tts(text,slow?0.72:0.92,lang):Promise.resolve();
   return new Promise(res=>{const a=new Audio(url);a.preservesPitch=true;a.playbackRate=slow?0.75:1;cur=a;a.onended=res;a.onerror=()=>{tts(text,slow?0.72:0.92).then(res)};a.play().catch(()=>tts(text,slow?0.72:0.92).then(res))});
 }
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function playSeq(items,btn){
   stopAll();await wait(50);seqStop=false;
   if(btn)btn.dataset.playing='1';
-  for(const it of items){if(seqStop)break;await play(it.key,it.text,it.slow);if(seqStop)break;await wait(it.gap||900)}
+  for(const it of items){if(seqStop)break;if(!it.silent)await play(it.key,it.text,it.slow,it.lang);if(seqStop)break;await wait(it.gap||900)}
   if(btn)delete btn.dataset.playing;
   seqStop=true;
 }
@@ -328,27 +347,50 @@ async function tryLogin(){
 
 /* ================= student home ================= */
 function lp(id){return S.progress[id]||(S.progress[id]={step:0,answers:{},speak:{},write:'',done:false})}
+const plain=s=>String(s).replace(/\{[A-Z]:([^}]*)\}/g,'$1');
+const TAGN={S:'subjekat (KO)',V:'glagol (RADI)',O:'objekat / dopuna (ŠTA)',P:'mesto (GDE)',T:'vreme (KADA)',N:'imenica',Z:'zamenica',A:'pridev',D:'prilog',R:'predlog',C:'veznik',X:'član'};
+const tagged=s=>esc(s).replace(/\{([A-Z]):([^}]*)\}/g,(m,t,w)=>`<span class="tg tg-${t}" title="${TAGN[t]||''}">${w}</span>`).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+function legendFor(texts){const used=new Set();texts.forEach(t=>{for(const m of String(t).matchAll(/\{([A-Z]):/g))used.add(m[1])});return used.size?`<div class="legend">${[...used].map(t=>`<span class="tg tg-${t}">${TAGN[t]}</span>`).join('')}</div>`:''}
 function homeView(){
   view={name:'home'};header();SR_=true;
   const nextIdx=L.findIndex(l=>!(S.progress[l.id]&&S.progress[l.id].done));
   const nl=L[nextIdx];
   const started=nl&&S.progress[nl.id]&&S.progress[nl.id].step>0;
-  $('page').innerHTML=(nl?`<div class="next"><div><small>${started?'Nastavite':'Sledeća lekcija'} · nedelja ${nl.week}</small><b>${esc(nl.title[0])}</b><small>${esc(nl.goal)}</small></div><button class="go" data-open="${nextIdx}">${started?'Nastavi':'Počni'} →</button></div>`
+  const rd=S.progress._reading||{log:[]};const pagesWeek=(rd.log||[]).filter(x=>Date.now()-x.t<7*864e5).reduce((a,x)=>a+(+x.p||0),0);
+  $('page').innerHTML=(nl?`<div class="next"><div><small>${started?'Nastavite':'Sledeća lekcija'} · nedelja ${nl.week} · ${esc(nl.theory.term)}</small><b>${esc(nl.title[0])}</b><small>Praksa: ${esc(nl.theme[0])}</small></div><div class="row" style="flex-direction:column;align-items:stretch"><button class="go" data-open="${nextIdx}">${started?'Nastavi':'Počni'} →</button><button class="sm" data-carl="${nextIdx}">🎧 U kolima</button></div></div>`
     :`<div class="next"><div><b>Bravo! Završili ste ceo prvi mesec.</b><small>Nove lekcije stižu uskoro.</small></div></div>`)+
+  `<div class="card"><div class="row" style="justify-content:space-between"><div><b>📖 Čitanje</b><br><span class="hint" style="margin:0">Ove nedelje: ${pagesWeek} strana. Cilj: 10 minuta, 2–3 puta nedeljno.</span></div>
+   <div class="row"><input type="text" id="rdp" inputmode="numeric" placeholder="strana" style="width:90px"><button class="sm" data-read="1">Pročitao sam ✓</button></div></div></div>`+
   C.weeks.map(w=>`<section class="week"><h3>Nedelja ${w.n}: ${esc(w.sr)} <small>· ${esc(w.en)}</small></h3>
-   <div class="row" style="margin:6px 0 10px"><button class="sm" data-car="${w.n}">🎧 Slušaj u kolima</button></div>
    <div class="ls">${L.map((l,i)=>[l,i]).filter(([l])=>l.week===w.n).map(([l,i])=>{const p=S.progress[l.id];const fb=S.feedback[l.id];
-     return `<button class="li ${p&&p.done?'done':''}" data-open="${i}"><span class="num">${p&&p.done?'✓':i+1}</span><span>${esc(l.title[0])}${fb&&fb.text?` <span class="msg">· poruka</span>`:''}</span><span class="st">${p&&p.done?fmtDate(p.doneAt):p&&p.step>0?'započeto':''}</span></button>`}).join('')}</div></section>`).join('')+
-  `<p class="lead" style="font-size:15px">„Slušaj u kolima” pušta reči i razgovore iz te nedelje, jedan za drugim. Ekran telefona treba da ostane uključen.</p>`;
+     return `<button class="li ${p&&p.done?'done':''}" data-open="${i}"><span class="num">${p&&p.done?'✓':i+1}</span><span>${esc(l.title[0])} <span class="hint">· ${esc(l.theme[0])}</span>${fb&&fb.text?` <span class="msg">· poruka</span>`:''}</span><span class="st">${p&&p.done?fmtDate(p.doneAt):p&&p.step>0?'započeto':''}</span></button>`}).join('')}</div>
+   <div class="row" style="margin:8px 0 0"><button class="sm" data-car="${w.n}">🎧 Cela nedelja u kolima</button></div></section>`).join('')+
+  `<p class="lead" style="font-size:15px">🎧 „U kolima”: pritisnite pre polaska – epizoda ide sama, bez dodirivanja ekrana. Ponavljajte naglas kada čujete pauzu.</p>`;
 }
-function carItems(week){
-  const out=[];
-  for(const l of L.filter(x=>x.week===week)){
-    l.words.forEach(w=>out.push({key:'',text:w[0].split(' – ')[0].replace(/[()]/g,''),gap:1600}));
-    l.dialog.lines.forEach((d,i)=>out.push({key:`${l.id}-l${i+1}`,text:d[1],gap:1200}));
-  }
+
+/* ----- car episodes ----- */
+function carScript(l){
+  const ex=l.theory.examples.map(e=>`${plain(e[0])}   [PAUZA – on ponavlja]`).join('\n');
+  const dl=l.dialog.lines.map(d=>`${d[0]}: ${d[1]}`).join('\n');
+  const dl2=l.dialog.lines.map(d=>d[0]==='Aleksandar'?`[PAUZA – on kaže: „${d[1]}”]`:`${d[0]}: ${d[1]}`).join('\n');
+  const sp=l.speak.map(s=>`Pitanje: ${s[0]}\n[PAUZA 10 sekundi]\nNa primer: ${s[3]||s[2]}`).join('\n\n');
+  return [
+   {n:1,title:'Objašnjenje i primeri',text:`${l.car.intro}\n\nSada primeri. Posle svakog, ponovite naglas.\n${ex}`},
+   {n:2,title:'Razgovor',text:`Slušajte razgovor. ${l.dialog.sr}\n${dl}\n\nSada Vi budite Aleksandar. Kada čujete pauzu, izgovorite njegovu rečenicu.\n${dl2}`},
+   {n:3,title:'Vaš red',text:`Sada odgovorite naglas, na engleskom.\n\n${sp}`},
+   {n:4,title:'Ponavljanje',text:`${l.car.recap}\n\nNove reči:\n${l.words.map(w=>`${w[0]} – ${w[1]}`).join('\n')}`}];
+}
+function srVoice(){try{return speechSynthesis.getVoices().find(v=>/^(sr|hr|bs)[-_]?/i.test(v.lang))||null}catch(e){return null}}
+function carItems(l){
+  const out=[];const srOK=!!srVoice();
+  const part=(n,fallback)=>{const key=`${l.id}-car${n}`;if(S.audio[key])out.push({key,text:'',gap:800});else fallback()};
+  part(1,()=>{if(srOK)out.push({key:'',text:l.car.intro,lang:'sr',gap:700});l.theory.examples.forEach((e,k)=>{out.push({key:`${l.id}-e${k+1}`,text:plain(e[0]),gap:600});out.push({key:'',text:plain(e[0]),gap:Math.max(2500,plain(e[0]).split(' ').length*650),silent:true})})});
+  part(2,()=>{l.dialog.lines.forEach((d,k)=>out.push({key:`${l.id}-l${k+1}`,text:d[1],gap:700}));l.dialog.lines.forEach((d,k)=>{if(d[0]==='Aleksandar')out.push({key:'',text:d[1],silent:true,gap:Math.max(3000,d[1].split(' ').length*700)});else out.push({key:`${l.id}-l${k+1}`,text:d[1],gap:500})})});
+  part(3,()=>{l.speak.forEach((s,k)=>{out.push({key:`${l.id}-s${k+1}`,text:s[0],gap:10000});out.push({key:'',text:s[3]||s[2],gap:1500})})});
+  part(4,()=>{if(srOK)out.push({key:'',text:l.car.recap,lang:'sr',gap:700});l.words.forEach(w=>out.push({key:'',text:w[0],gap:1500}))});
   return out;
 }
+function carWeek(week){return L.filter(l=>l.week===week).flatMap(carItems)}
 
 /* ================= lesson player ================= */
 function seedPick(arr,n,seed){const a=arr.slice();let s=0;for(const c of seed)s=(s*31+c.charCodeAt(0))%2147483647;for(let i=a.length-1;i>0;i--){s=(s*16807)%2147483647;const j=s%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,n)}
@@ -358,74 +400,80 @@ function reviewItems(l){
   return seedPick(pool,5,l.id).map((w,k)=>{const others=seedPick(pool.filter(p=>p!==w),2,l.id+k).map(p=>p[0]);const o=seedPick([w[0],...others],3,l.id+'o'+k);return{q:w[1],o,c:o.indexOf(w[0])}});
 }
 function wordQuiz(l){return l.words.map((w,k)=>{const others=seedPick(l.words.filter(x=>x!==w),3,l.id+'w'+k).map(x=>x[1]);const o=seedPick([w[1],...others],4,l.id+'wo'+k);return{q:w[0],o,c:o.indexOf(w[1])}})}
+const tok=s=>s.replace(/[.,?!]/g,'').split(/\s+/).filter(Boolean);
+function findItems(l){return l.theory.find.map(f=>{const o=[...new Set(tok(f[0]))];return{q:f[2]||l.theory.findQ,sent:f[0],o,c:o.findIndex(x=>x.toLowerCase()===f[1].toLowerCase())}})}
 function extrasFor(l,type){return (S.extras||[]).filter(x=>x.lessonId===l.id&&x.type===type)}
 function stepsFor(l){
-  const s=[];if(reviewItems(l).length)s.push('review');s.push('words','listen','grammar');
+  const s=[];if(reviewItems(l).length)s.push('review');s.push('learn','find','practice','spelling','words','listen','roleplay');
   if(extrasFor(l,'mc').length)s.push('extra');s.push('speak');if(l.write)s.push('write');s.push('done');return s;
 }
-const STEPNAME={review:'Ponavljanje',words:'Nove reči',listen:'Slušanje',grammar:'Gramatika',extra:'Dodatna pitanja',speak:'Govor',write:'Pisanje',done:'Kraj'};
+const STEPNAME={review:'Ponavljanje',learn:'Naučite',find:'Pronađite',practice:'Vežbajte',spelling:'Pravopis',words:'Nove reči',listen:'Slušanje',roleplay:'Uloga',extra:'Dodatna pitanja',speak:'Govor',write:'Pisanje',done:'Kraj'};
+const HALF={review:'t',learn:'t',find:'t',practice:'t',spelling:'t',words:'p',listen:'p',roleplay:'p',extra:'p',speak:'p',write:'p'};
 function mcBlock(prefix,items,P,showWhy){
   return items.map((it,k)=>{const key=prefix+k;const a=P.answers[key];const answered=a!==undefined;
-    return `<div class="q"><span class="qt">${it.big?`<span class="en">${esc(it.q)}</span>`:esc(it.q)}</span><div class="opts">${it.o.map((o,j)=>{let cls='';if(answered){if(j===it.c)cls='right';else if(j===a)cls='wrong'}return `<button class="opt ${cls}" data-ans="${key}" data-v="${j}" ${answered?'disabled':''}>${esc(o)}</button>`}).join('')}</div>
+    return `<div class="q"><span class="qt">${esc(it.q)}</span>${it.sent?`<p class="sent" lang="en">${esc(it.sent)}</p>`:''}${it.big?`<p class="sent" lang="en">${esc(it.big)}</p>`:''}<div class="opts">${it.o.map((o,j)=>{let cls='';if(answered){if(j===it.c)cls='right';else if(j===a)cls='wrong'}return `<button class="opt ${cls}" data-ans="${key}" data-v="${j}" ${answered?'disabled':''}>${esc(o)}</button>`}).join('')}</div>
     ${answered?`<p class="why ${a===it.c?'r':'w'}">${a===it.c?'Tačno!':'Netačno.'} ${showWhy&&it.why?esc(it.why):a!==it.c?'Tačan odgovor: '+esc(it.o[it.c]):''}</p>`:''}</div>`}).join('');
 }
+function dlgLines(l,me,now){return l.dialog.lines.map((d,k)=>`<div class="dl ${me&&d[0]==='Aleksandar'?'me':''} ${now===k?'now':''}" id="dl-${k}"><span class="who">${esc(d[0])}${me&&d[0]==='Aleksandar'?' (Vi)':''}</span><button data-line="${l.id}-l${k+1}" data-text="${esc(d[1])}" aria-label="Poslušaj">▶</button><span lang="en">${esc(d[1])}</span><span class="tr">${esc(d[2])}</span></div>`).join('')}
 function lessonView(i){
   stopAll();view={name:'lesson',i};SR_=true;header();
-  const l=L[i],P=lp(l.id),steps=stepsFor(l);
+  const l=L[i],P=lp(l.id),steps=stepsFor(l),t=l.theory;
   if(P.step>=steps.length)P.step=steps.length-1;
   const st=steps[P.step];
   let body='';
-  if(st==='review'){body=`<h2>Ponavljanje</h2><p class="lead">Reči iz prethodnih lekcija. Izaberite englesku reč.</p>`+mcBlock('rv',reviewItems(l).map(x=>({...x,big:true})),P)}
-  if(st==='words'){body=`<h2>Nove reči</h2><p class="lead">Poslušajte svaku reč (▶) i ponovite naglas. Zatim mali test.</p>
-    <div class="words">${l.words.map((w,k)=>`<div class="wc"><button data-say="${esc(w[0].split(' – ')[0])}" aria-label="Poslušaj">▶</button><b>${esc(w[0])}</b><span>${esc(w[1])}</span></div>`).join('')}</div>
-    <h3>Šta znači?</h3>`+mcBlock('wq',wordQuiz(l).map(x=>({...x,big:true})),P)}
+  if(st==='review'){body=`<h2>Ponavljanje</h2><p class="lead">Reči iz prethodnih lekcija. Izaberite englesku reč.</p>`+mcBlock('rv',reviewItems(l).map(x=>({...x})),P)}
+  if(st==='learn'){body=`<h2>${esc(t.term)} <span class="hint">(${esc(t.en)})</span></h2>${legendFor([...t.learn,...t.examples.map(e=>e[0])])}
+    <div class="ex">${t.learn.map(p=>`<p>${tagged(p)}</p>`).join('')}</div>
+    <h3>Primeri – poslušajte i ponovite naglas</h3><div class="dlg">${t.examples.map((e,k)=>`<div class="exl"><div class="pb"><button data-line="${l.id}-e${k+1}" data-text="${esc(plain(e[0]))}" aria-label="Poslušaj">▶</button><button data-line="${l.id}-e${k+1}" data-text="${esc(plain(e[0]))}" data-slow="1" aria-label="Sporije">🐢</button></div><span class="en2" lang="en">${tagged(e[0])}</span><span class="tr">${esc(e[1])}</span></div>`).join('')}</div>`}
+  if(st==='find'){body=`<h2>Pronađite</h2><p class="lead">Dodirnite pravu reč u rečenici.</p>`+mcBlock('fd',findItems(l),P)}
+  if(st==='practice'){body=`<h2>Vežbajte</h2><p class="lead">${esc(t.term)}: izaberite tačan odgovor. Posle svakog odgovora pročitajte objašnjenje.</p>`+mcBlock('g',t.practice.map(g=>({q:g[0],o:g[1],c:g[2],why:g[3]})),P,true)}
+  if(st==='spelling'){body=`<h2>Pravopis</h2><div class="ex"><p>${tagged(l.spelling.tip)}</p></div>`+mcBlock('sp',l.spelling.items.map(g=>({q:g[0],o:g[1],c:g[2],why:g[3]})),P,true)}
+  if(st==='words'){body=`<h2>Nove reči</h2><p class="lead">Tema: ${esc(l.theme[0])}. Poslušajte (▶), ponovite naglas, pa mali test.</p>
+    <div class="words">${l.words.map(w=>`<div class="wc"><button data-say="${esc(w[0].replace(/^to /,''))}" aria-label="Poslušaj">▶</button><b>${esc(w[0])}</b><span>${esc(w[1])}</span></div>`).join('')}</div>
+    <h3>Šta znači?</h3>`+mcBlock('wq',wordQuiz(l).map(x=>({q:'Šta znači:',big:x.q,o:x.o,c:x.c})),P)}
   if(st==='listen'){const showT=P.answers.showText;
     body=`<h2>Slušanje</h2><p class="lead">${esc(l.dialog.sr)} Poslušajte razgovor (možete više puta), pa odgovorite.</p>
-    <div class="row" style="margin:0 0 16px"><button class="go sm" data-dlg="1">▶ Pusti razgovor</button><button class="sm" data-dlg="slow">Sporije</button><button class="sm" data-stopall="1">■ Stop</button></div>`+
+    <div class="row" style="margin:0 0 16px"><button class="go sm" data-dlg="1">▶ Pusti razgovor</button><button class="sm" data-dlg="slow">🐢 Sporije</button><button class="sm" data-stopall="1">■ Stop</button></div>`+
     mcBlock('lq',l.listenQs.map(q=>({q:q[0],o:q[1],c:q[2]})),P)+
-    `<button class="sm" data-showtext="1">${showT?'Sakrij tekst':'Prikaži tekst razgovora'}</button>`+
-    (showT?`<div class="dlg" style="margin-top:12px">${l.dialog.lines.map((d,k)=>`<div class="dl"><span class="who">${esc(d[0])}</span><button data-line="${l.id}-l${k+1}" data-text="${esc(d[1])}" aria-label="Poslušaj">▶</button><span>${esc(d[1])}</span><span class="tr">${esc(d[2])}</span></div>`).join('')}</div>`:'')}
-  if(st==='grammar'){body=`<h2>${esc(l.grammar.title)}</h2><div class="ex">${l.grammar.explain.map(p=>`<p>${md(p)}</p>`).join('')}</div>`+
-    mcBlock('g',l.grammar.items.map(g=>({q:g[0],o:g[1],c:g[2],why:g[3],big:true})),P,true)}
-  if(st==='extra'){const xs=extrasFor(l,'mc');body=`<h2>Dodatna pitanja</h2><p class="lead">Pitanja koja su pripremljena posebno za Vas.</p>`+
-    mcBlock('x',xs.map(x=>({q:x.q,o:x.options||[],c:+x.correct||0,why:x.note,big:true})),P,true)}
-  if(st==='speak'){const prompts=l.speak.map((s,k)=>({key:`${l.id}-s${k+1}`,en:s[0],sr:s[1],hint:s[2]})).concat(extrasFor(l,'speak').map(x=>({key:'xs-'+x.id,en:x.en,sr:x.sr||'',hint:x.hint||''})));
-    body=`<h2>Govor</h2><p class="lead">Poslušajte pitanje, kliknite „Snimi” i odgovorite <b>na engleskom</b>. Kratki odgovori su u redu. Možete snimiti ponovo.</p>`+
-    prompts.map((p,k)=>spCard(l,p,P)).join('')}
+    `<button class="sm" data-showtext="1">${showT?'Sakrij tekst':'Prikaži tekst razgovora'}</button>`+(showT?`<div class="dlg" style="margin-top:12px">${dlgLines(l,false)}</div>`:'')}
+  if(st==='roleplay'){body=`<h2>Uloga: Vi ste Aleksandar</h2><p class="lead">Pritisnite „Počni”. Druga osoba govori, a kada dođe Vaš red, Vaša rečenica se označi – izgovorite je naglas. Zatim probajte bez gledanja u tekst.</p>
+    <div class="row" style="margin:0 0 14px"><button class="go sm" data-rp="1">▶ Počni</button><button class="sm" data-rp="slow">🐢 Sporije</button><button class="sm" data-stopall="1">■ Stop</button></div><div class="dlg">${dlgLines(l,true)}</div>
+    ${P.answers.rp?'<p class="stt ok">Odrađeno ✓</p>':''}`}
+  if(st==='extra'){const xs=extrasFor(l,'mc');body=`<h2>Dodatna pitanja</h2><p class="lead">Pitanja pripremljena posebno za Vas.</p>`+
+    mcBlock('x',xs.map(x=>({q:'',big:x.q,o:x.options||[],c:+x.correct||0,why:x.note})),P,true)}
+  if(st==='speak'){body=`<h2>Govor</h2><p class="lead">Poslušajte pitanje, kliknite „Snimi” i odgovorite <b>na engleskom</b>, celim rečenicama (KO + RADI). Možete snimiti ponovo.</p>`+
+    speakPrompts(l).map(p=>spCard(l,p,P)).join('')}
   if(st==='write'){body=`<h2>Pisanje</h2><p class="lead">${esc(l.write[0])}</p><textarea id="wr" lang="en" placeholder="Pišite ovde…">${esc(P.write||'')}</textarea>
-    <div class="row" style="margin-top:10px"><button class="sm" data-model="1">${P.answers.showModel?'Sakrij primer':'Prikaži primer'}</button></div>${P.answers.showModel?`<div class="ex" style="margin-top:10px"><p lang="en">${esc(l.write[1])}</p></div>`:''}`}
+    <div class="row" style="margin-top:10px"><button class="sm" data-model="1">${P.answers.showModel?'Sakrij primer':'Prikaži primer'}</button><a href="https://writeandimprove.com" target="_blank" rel="noopener" class="hint" style="margin:0">Proverite tekst na Write &amp; Improve (besplatno) ↗</a></div>${P.answers.showModel?`<div class="ex" style="margin-top:10px"><p lang="en">${esc(l.write[1])}</p></div>`:''}`}
   if(st==='done'){const sc=scores(l,P);const fb=S.feedback[l.id];
-    body=`<h2>Bravo!</h2><p class="lead">Lekcija je završena i sačuvana.</p>
+    body=`<h2>Bravo!</h2><p class="lead">Lekcija „${esc(l.title[0])}” je završena i sačuvana.</p>
     <div class="score">${sc.map(s=>`<div class="sc"><span>${s[0]}</span><div class="bar"><i style="width:${s[2]?Math.round(100*s[1]/s[2]):0}%"></i></div><span>${s[1]}/${s[2]}</span></div>`).join('')}</div>
     ${fb&&fb.text?`<div class="fb"><b>Poruka za Vas:</b><br>${esc(fb.text)}</div>`:''}
-    <div class="row">${i+1<L.length?`<button class="go" data-open="${i+1}">Sledeća lekcija →</button>`:''}<button data-home="1">Početna</button></div>`}
+    <div class="row">${i+1<L.length?`<button class="go" data-open="${i+1}">Sledeća lekcija →</button>`:''}<button data-carl="${i}">🎧 Ponovite u kolima</button><button data-home="1">Početna</button></div>`}
   const fbTop=S.feedback[l.id]&&S.feedback[l.id].text&&st!=='done'&&P.step===0?`<div class="fb"><b>Poruka za Vas:</b><br>${esc(S.feedback[l.id].text)}</div>`:'';
+  const half=HALF[st];
   $('page').innerHTML=`<div class="steps">${steps.map((s,k)=>`<i class="${k<P.step?'d':k===P.step?'n':''}" title="${STEPNAME[s]}"></i>`).join('')}</div>
-   <p class="saved" style="margin:-8px 0 14px">${STEPNAME[st]} · korak ${P.step+1} od ${steps.length} · <span id="saved"></span></p>${fbTop}${body}
+   ${half?`<span class="half ${half}">${half==='t'?'Teorija':'Praksa'}</span>`:''}
+   <p class="saved" style="margin:0 0 14px">${STEPNAME[st]} · korak ${P.step+1} od ${steps.length} · <span id="saved"></span></p>${fbTop}${body}
    ${st!=='done'?`<div class="nav"><button data-back="1">${P.step?'← Nazad':'← Početna'}</button><button class="go" data-fwd="1">${steps[P.step+1]==='done'?'Završi lekciju ✓':'Dalje →'}</button></div>`:''}`;
 }
+function speakPrompts(l){return l.speak.map((s,k)=>({key:`${l.id}-s${k+1}`,en:s[0],sr:s[1],hint:s[2],model:s[3]})).concat(extrasFor(l,'speak').map(x=>({key:'xs-'+x.id,en:x.en,sr:x.sr||'',hint:x.hint||''})))}
 function scores(l,P){
   const cnt=(prefix,items)=>{let c=0;items.forEach((it,k)=>{if(P.answers[prefix+k]===it.c)c++});return[c,items.length]};
   const out=[];const rv=reviewItems(l);if(rv.length)out.push(['Ponavljanje',...cnt('rv',rv)]);
-  out.push(['Reči',...cnt('wq',wordQuiz(l))],['Slušanje',...cnt('lq',l.listenQs.map(q=>({c:q[2]})))],['Gramatika',...cnt('g',l.grammar.items.map(g=>({c:g[2]})))]);
-  const sp=Object.keys(P.speak||{}).length;out.push(['Govor',sp,l.speak.length+extrasFor(l,'speak').length]);return out;
+  out.push(['Pronađite',...cnt('fd',findItems(l))],['Vežbajte',...cnt('g',l.theory.practice.map(g=>({c:g[2]})))],['Pravopis',...cnt('sp',l.spelling.items.map(g=>({c:g[2]})))],['Reči',...cnt('wq',wordQuiz(l))],['Slušanje',...cnt('lq',l.listenQs.map(q=>({c:q[2]})))]);
+  const sp=Object.keys(P.speak||{}).length;out.push(['Govor',sp,speakPrompts(l).length]);return out;
 }
 function spCard(l,p,P){
   const r=P.speak[p.key];const on=R.on&&R.key===p.key;
   return `<div class="sp ${on?'rec':''}" id="sp-${p.key}"><p class="en" lang="en" style="margin:0">${esc(p.en)}</p><p class="hint" style="margin:2px 0 8px">${esc(p.sr)}</p>
-   <div class="row"><button class="sm" data-line="${p.key}" data-text="${esc(p.en)}">▶ Poslušaj pitanje</button>
+   <div class="row"><button class="sm" data-line="${p.key}" data-text="${esc(p.en)}">▶ Pitanje</button>
    ${on?`<button class="go sm" data-recstop="${p.key}">■ Zaustavi</button>`:`<button class="go sm" data-rec="${p.key}" ${R.on?'disabled':''}>${r?'Snimi ponovo':'● Snimi'}</button>`}
    ${p.hint?`<button class="sm" data-hint="${p.key}">Pomoć</button>`:''}<span class="stt ${r&&!on?'ok':''}" id="stt-${p.key}">${on?'Snimam… 0:00':r?(r.pending?'Šaljem…':'Snimljeno ✓ ('+mmss(r.sec)+')'):''}</span></div>
    <p class="hint" id="hint-${p.key}" hidden lang="en">${esc(p.hint)}</p>
-   ${r&&!on&&r.fileId?`<div class="row" style="margin-top:8px"><button class="sm" data-playfile="${esc(r.fileId)}" data-mime="${esc(r.mime||'')}">▶ Preslušaj svoj odgovor</button></div>`:''}</div>`;
+   ${r&&!on&&r.fileId?`<div class="row" style="margin-top:8px"><button class="sm" data-playfile="${esc(r.fileId)}" data-mime="${esc(r.mime||'')}">▶ Preslušaj svoj odgovor</button></div>${p.model?`<div class="model"><b>Primer dobrog odgovora:</b> <span lang="en">${esc(p.model)}</span> <button class="sm" data-line="" data-text="${esc(p.model)}" style="min-height:36px">▶</button></div>`:''}`:''}</div>`;
 }
-async function hydrateAudio(){
-  for(const a of document.querySelectorAll('audio[data-file]')){
-    if(a.src)continue;const id=a.dataset.file;
-    a.addEventListener('play',async()=>{if(!a.dataset.loaded){a.pause();try{a.src=await fileUrl(id,a.dataset.mime);a.dataset.loaded='1';a.play()}catch(e){}}},{once:false});
-    if(blobCache[id]){a.src=blobCache[id];a.dataset.loaded='1'}
-  }
-}
+async function hydrateAudio(){}
 function studentRecord(key){
   const l=L[view.i],P=lp(l.id);
   const ui=(s,x)=>{const el=$('stt-'+key);
@@ -443,10 +491,15 @@ async function uploadAnswer(l,P,key,x){
     P.speak[key]={fileId:r.fileId,mime:'audio/wav',sec:x.sec,tx:x.tx||'',conf:x.conf,at:Date.now()};blobCache[r.fileId]=url;saveLesson(l.id,true);redrawSp(l,P)}
   catch(e){delete P.speak[key];redrawSp(l,P);const el=$('stt-'+key);if(el){el.className='stt err';el.textContent='Snimak nije poslat – proverite internet i snimite ponovo.'}}
 }
-function redrawSp(l,P){
-  const prompts=l.speak.map((s,k)=>({key:`${l.id}-s${k+1}`,en:s[0],sr:s[1],hint:s[2]})).concat(extrasFor(l,'speak').map(x=>({key:'xs-'+x.id,en:x.en,sr:x.sr||'',hint:x.hint||''})));
-  for(const p of prompts){const el=$('sp-'+p.key);if(el)el.outerHTML=spCard(l,p,P)}
-  hydrateAudio();
+function redrawSp(l,P){for(const p of speakPrompts(l)){const el=$('sp-'+p.key);if(el)el.outerHTML=spCard(l,p,P)}}
+async function roleplay(l,slow,btn){
+  stopAll();await wait(50);seqStop=false;
+  for(let k=0;k<l.dialog.lines.length;k++){if(seqStop)break;const d=l.dialog.lines[k];
+    document.querySelectorAll('.dl.now').forEach(x=>x.classList.remove('now'));const el=$('dl-'+k);if(el){el.classList.add('now');el.scrollIntoView({block:'center',behavior:'smooth'})}
+    if(d[0]==='Aleksandar')await wait(Math.max(3000,d[1].split(' ').length*(slow?900:700)));else await play(`${l.id}-l${k+1}`,d[1],!!slow);
+    await wait(400)}
+  document.querySelectorAll('.dl.now').forEach(x=>x.classList.remove('now'));
+  if(!seqStop){const P=lp(l.id);P.answers.rp=1;saveLesson(l.id)}seqStop=true;
 }
 
 /* ================= helper views ================= */
@@ -457,42 +510,48 @@ function helperView(){
   if(tab==='tasks')pg.innerHTML=hTasks();
   if(tab==='questions')pg.innerHTML=hQuestions();
   if(tab==='plan')pg.innerHTML=hPlan();
-  hydrateAudio();
 }
+const SCN={'Ponavljanje':'Review','Pronađite':'Find it','Vežbajte':'Practice','Pravopis':'Spelling','Reči':'Words','Slušanje':'Listening','Govor':'Voice notes'};
 function hProgress(){
   const rows=L.map((l,i)=>{const p=S.progress[l.id];const sc=p?scores(l,p):null;const fb=S.feedback[l.id];
     const speaks=p?Object.entries(p.speak||{}).filter(([k,v])=>v.fileId):[];
     return `<details ${p&&!p.done&&p.step>0?'open':''}><summary>${i+1}. ${esc(l.title[1])} ${p&&p.done?`<span class="pill ok">done ${fmtDate(p.doneAt)}</span>`:p&&p.step>0?'<span class="pill">in progress</span>':'<span class="pill">not started</span>'}</summary>
-    ${p?`<div class="card"><div class="score">${sc.map(s=>`<div class="sc"><span>${({'Ponavljanje':'Review','Reči':'Words','Slušanje':'Listening','Gramatika':'Grammar','Govor':'Voice notes'})[s[0]]}</span><div class="bar"><i style="width:${s[2]?Math.round(100*s[1]/s[2]):0}%"></i></div><span>${s[1]}/${s[2]}</span></div>`).join('')}</div>
-    ${speaks.map(([k,v])=>{const pr=l.speak[+(k.split('-s')[1]||0)-1];const xs=k.startsWith('xs-')?(S.extras||[]).find(x=>'xs-'+x.id===k):null;
-      return `<div style="margin:0 0 12px"><b lang="en">${esc(pr?pr[0]:xs?xs.en:k)}</b><div class="row" style="margin:6px 0 4px"><button class="sm" data-playfile="${esc(v.fileId)}" data-mime="${esc(v.mime||'')}">▶ Play his answer</button></div><div class="stt">${mmss(v.sec||0)} · ${v.tx?`transcript: “${esc(v.tx)}”${v.conf!=null?` (confidence ${v.conf})`:''}`:'no transcript'}</div></div>`}).join('')}
+    ${p?`<div class="card"><div class="score">${sc.map(s=>`<div class="sc"><span>${SCN[s[0]]||s[0]}</span><div class="bar"><i style="width:${s[2]?Math.round(100*s[1]/s[2]):0}%"></i></div><span>${s[1]}/${s[2]}</span></div>`).join('')}</div>
+    <p class="hint">Role-play: ${p.answers&&p.answers.rp?'done ✓':'not yet'}</p>
+    ${speaks.map(([k,v])=>{const pr=speakPrompts(l).find(x=>x.key===k);
+      return `<div style="margin:0 0 12px"><b lang="en">${esc(pr?pr.en:k)}</b><div class="row" style="margin:6px 0 4px"><button class="sm" data-playfile="${esc(v.fileId)}" data-mime="${esc(v.mime||'')}">▶ Play his answer</button></div><div class="stt">${mmss(v.sec||0)} · ${v.tx?`transcript: “${esc(v.tx)}”${v.conf!=null?` (confidence ${v.conf})`:''}`:'no transcript'}</div></div>`}).join('')}
     ${p.write?`<p><b>Writing:</b> <span lang="en">${esc(p.write)}</span></p>`:''}
     <label class="qt" for="fb-${l.id}"><b>Message to him for this lesson</b> (Serbian, he sees it in the lesson)</label>
     <textarea id="fb-${l.id}" style="min-height:70px">${esc(fb?fb.text:'')}</textarea>
     <div class="row" style="margin-top:8px"><button class="sm go" data-fbsave="${l.id}">Save message</button><span class="stt" id="fbs-${l.id}">${fb&&fb.updated?'saved '+fmtDate(fb.updated):''}</span></div></div>`:'<p class="lead">He has not opened this lesson yet.</p>'}</details>`}).join('');
   const doneN=L.filter(l=>S.progress[l.id]&&S.progress[l.id].done).length;
   const last=Object.values(S.progress).map(p=>p.updated||0).sort().pop();
-  return `<h2>${esc(S.student)}’s progress</h2><p class="lead">${doneN} of ${L.length} lessons done${last?` · last activity ${fmtDate(last)}`:''}. Open a lesson to see his scores, listen to his voice notes and leave him a message.</p>${rows}
+  const rd=(S.progress._reading||{log:[]}).log||[];
+  return `<h2>${esc(S.student)}’s progress</h2><p class="lead">${doneN} of ${L.length} lessons done${last?` · last activity ${fmtDate(last)}`:''} · reading logged: ${rd.reduce((a,x)=>a+(+x.p||0),0)} pages (${rd.length} sessions).</p>${rows}
   <div class="row"><button class="sm" data-refresh="1">↻ Refresh</button></div>`;
 }
-function lineList(l){return l.dialog.lines.map((d,k)=>({key:`${l.id}-l${k+1}`,who:d[0],text:d[1]})).concat(l.speak.map((s,k)=>({key:`${l.id}-s${k+1}`,who:'Question',text:s[0]})))}
+function lineList(l){return l.theory.examples.map((e,k)=>({key:`${l.id}-e${k+1}`,who:'Example',text:plain(e[0])})).concat(l.dialog.lines.map((d,k)=>({key:`${l.id}-l${k+1}`,who:d[0],text:d[1]}))).concat(l.speak.map((s,k)=>({key:`${l.id}-s${k+1}`,who:'Question',text:s[0]})))}
+function carList(l){return carScript(l).map(c=>({key:`${l.id}-car${c.n}`,who:`Car episode · part ${c.n}: ${c.title}`,text:c.text,car:true}))}
 function hTasks(){
-  return `<h2>Your tasks: record the lesson audio</h2>
-  <p class="lead">Like the questionnaire: he hears your voice instead of the robot voice. Record each line clearly and a little slower than normal. Do each week before he reaches it. Until a line is recorded, the app uses the phone’s computer voice.</p>
-  <div class="card"><b>Other weekly tasks</b><ul style="margin:6px 0 0;padding-left:20px"><li>Once a week: open <i>His progress</i>, listen to 1–2 voice notes and leave a short encouraging message in Serbian.</li><li>Add 2–3 questions from real life in <i>Add questions</i> (his friends’ names, places he travels, his company).</li><li>If he hasn’t opened a lesson for 4–5 days, give him a gentle nudge.</li></ul></div>`+
-  C.weeks.map(w=>{const ls_=L.filter(l=>l.week===w.n);const all=ls_.flatMap(lineList);const n=all.filter(x=>S.audio[x.key]).length;
-    return `<details ${w.n===firstOpenWeek()?'open':''}><summary>Week ${w.n}: ${esc(w.en)} <span class="pill ${n===all.length?'ok':''}">${n}/${all.length} recorded</span></summary>
-    ${ls_.map(l=>`<h3 style="margin-top:12px">${L.indexOf(l)+1}. ${esc(l.title[1])}</h3>${lineList(l).map(x=>taskRow(x)).join('')}`).join('')}</details>`}).join('');
+  return `<h2>Your tasks</h2>
+  <div class="card"><b>1. Most important: car episodes.</b> Every lesson has a short car episode in 4 parts. Read each part’s script aloud and record it (or record on your phone’s voice memos and upload). Where it says [PAUZA], stay silent for about 3 seconds (10 seconds where marked). Speak slowly and clearly. Do each week before he reaches it.<br><br>
+  <b>2. Optional: example sentences and dialogue lines</b>, so the lessons use your voice instead of the computer voice.<br><br>
+  <b>3. Weekly:</b> listen to 1–2 of his voice notes in <i>His progress</i> and leave a short encouraging message in Serbian; add 2–3 real-life questions in <i>Add questions</i>.</div>`+
+  C.weeks.map(w=>{const ls_=L.filter(l=>l.week===w.n);const cars=ls_.flatMap(carList);const lines=ls_.flatMap(lineList);const nc=cars.filter(x=>S.audio[x.key]).length,nl=lines.filter(x=>S.audio[x.key]).length;
+    return `<details ${w.n===firstOpenWeek()?'open':''}><summary>Week ${w.n}: ${esc(w.en)} <span class="pill ${nc===cars.length?'ok':''}">car ${nc}/${cars.length}</span> <span class="pill ${nl===lines.length?'ok':''}">lines ${nl}/${lines.length}</span></summary>
+    ${ls_.map(l=>`<h3 style="margin-top:14px">${L.indexOf(l)+1}. ${esc(l.title[1])} <span class="hint">– ${esc(l.theory.en)}</span></h3>${carList(l).map(x=>taskRow(x)).join('')}
+     <details style="margin:6px 0 0"><summary style="font-size:16px">Optional: example sentences and dialogue lines (${lineList(l).filter(x=>S.audio[x.key]).length}/${lineList(l).length})</summary>${lineList(l).map(x=>taskRow(x)).join('')}</details>`).join('')}</details>`}).join('');
 }
-function firstOpenWeek(){for(const w of C.weeks){const all=L.filter(l=>l.week===w.n).flatMap(lineList);if(all.some(x=>!S.audio[x.key]))return w.n}return 0}
+function firstOpenWeek(){for(const w of C.weeks){const all=L.filter(l=>l.week===w.n).flatMap(carList);if(all.some(x=>!S.audio[x.key]))return w.n}return 0}
+function findTask(key){const l=L.find(z=>key.startsWith(z.id+'-'));return carList(l).concat(lineList(l)).find(z=>z.key===key)}
 function taskRow(x){
   const has=S.audio[x.key];const on=R.on&&R.key===x.key;
-  return `<div class="task ${has?'ok':''}" id="tk-${x.key}"><div><div class="t" lang="en">${esc(x.text)}</div><div class="m">${esc(x.who)}<span id="tks-${x.key}">${on?' · recording…':''}</span></div></div>
+  return `<div class="task ${has?'ok':''}" id="tk-${x.key}"><div><div class="m">${esc(x.who)}<span id="tks-${x.key}">${on?' · recording…':''}</span></div>${x.car?`<div class="script" lang="sr">${esc(x.text)}</div>`:`<div class="t" lang="en">${esc(x.text)}</div>`}</div>
   <div class="row">${on?`<button class="go sm" data-hstop="${x.key}">■ Stop</button>`:`<button class="sm ${has?'':'go'}" data-hrec="${x.key}" ${R.on?'disabled':''}>● ${has?'Re-record':'Record'}</button>`}
   <label class="sm" style="display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;cursor:pointer;font-weight:700;font-size:15px">Upload<input type="file" accept="audio/*" data-hup="${x.key}" hidden></label>
-  ${has?`<button class="sm" data-line="${x.key}" data-text="${esc(x.text)}">▶</button>`:''}</div></div>`;
+  ${has?`<button class="sm" data-line="${x.key}" data-text="">▶</button>`:''}</div></div>`;
 }
-function redrawTask(key){const l=L.find(z=>key.startsWith(z.id+'-'));const x=lineList(l).find(z=>z.key===key);const el=$('tk-'+key);if(el)el.outerHTML=taskRow(x);document.querySelectorAll('[data-hrec]').forEach(b=>b.disabled=R.on)}
+function redrawTask(key){const x=findTask(key);const el=$('tk-'+key);if(el&&x)el.outerHTML=taskRow(x);document.querySelectorAll('[data-hrec]').forEach(b=>b.disabled=R.on)}
 async function uploadLine(key,blob,mime){
   const s=$('tks-'+key);if(s)s.textContent=' · uploading…';
   try{const b64=await b64of(blob);const r=await api('upload',{token:TOKEN,kind:'line',key,mime,b64});S.audio[key]={id:r.fileId,mime:r.mime||mime};blobCache[r.fileId]=URL.createObjectURL(blob);redrawTask(key)}
@@ -514,10 +573,10 @@ function hQuestions(){
   <h3>Your questions (${xs.length})</h3>${xs.length?xs.map(x=>{const l=L.find(z=>z.id===x.lessonId);return `<div class="task"><div><div class="t">${esc(x.type==='mc'?x.q:x.en)}</div><div class="m">${l?esc(l.title[1]):''} · ${x.type==='mc'?'multiple choice':'speaking'}</div></div><button class="sm" data-xdel="${esc(x.id)}">Delete</button></div>`}).join(''):'<p class="lead">None yet.</p>'}`;
 }
 function hPlan(){
-  return `<h2>The plan to B1</h2><div class="ex"><p><b>Starting point.</b> ${esc(RM.start)}</p><p><b>Goal.</b> ${esc(RM.goal)}</p><p><b>Rhythm.</b> ${esc(RM.rhythm)}</p></div>
-  <table class="tbl"><thead><tr><th>When</th><th>Level</th><th>What he learns</th></tr></thead><tbody>${RM.phases.map(p=>`<tr><td style="white-space:nowrap"><b>${esc(p[0])}</b></td><td>${esc(p[1])}</td><td>${esc(p[2])}</td></tr>`).join('')}</tbody></table>
+  return `<h2>The plan</h2><div class="ex"><p><b>Starting point.</b> ${esc(RM.start)}</p><p><b>Goal.</b> ${esc(RM.goal)}</p><p><b>Rhythm.</b> ${esc(RM.rhythm)}</p><p><b>Book.</b> ${esc(RM.book)}</p></div>
+  <table class="tbl"><thead><tr><th>When</th><th>Stage</th><th>What he learns</th></tr></thead><tbody>${RM.phases.map(p=>`<tr><td style="white-space:nowrap"><b>${esc(p[0])}</b></td><td>${esc(p[1])}</td><td>${esc(p[2])}</td></tr>`).join('')}</tbody></table>
   <div class="ex" style="margin-top:16px"><p><b>Checks.</b> ${esc(RM.checks)}</p><p><b>Your part.</b> ${esc(RM.nina)}</p></div>
-  <h3>Month 1, week by week</h3>${C.weeks.map(w=>`<p><b>Week ${w.n} – ${esc(w.en)}:</b> ${esc(w.focus)}</p>`).join('')}`;
+  <h3>Month 1, lesson by lesson</h3><table class="tbl"><thead><tr><th>#</th><th>Theory</th><th>Practice</th><th>KS3</th></tr></thead><tbody>${L.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(l.title[1])}</td><td>${esc(l.theme[1])}</td><td>${esc(l.ks3)}</td></tr>`).join('')}</tbody></table>`;
 }
 
 /* ================= events ================= */
@@ -530,14 +589,16 @@ document.addEventListener('click',async e=>{
   if(d.refresh){await loadState();helperView();return}
   if(d.open!==undefined){lessonView(+d.open);window.scrollTo(0,0);return}
   if(d.home){homeView();window.scrollTo(0,0);return}
-  if(d.car){if(b.dataset.playing){stopAll();delete b.dataset.playing;b.textContent='🎧 Slušaj u kolima';return}b.textContent='■ Zaustavi';playSeq(carItems(+d.car),b).then(()=>{b.textContent='🎧 Slušaj u kolima'});return}
+  if(d.car||d.carl!==undefined){const t0=b.dataset.label||b.textContent;b.dataset.label=t0;if(b.dataset.playing){stopAll();delete b.dataset.playing;b.textContent=t0;return}b.textContent='■ Zaustavi';playSeq(d.car?carWeek(+d.car):carItems(L[+d.carl]),b).then(()=>{b.textContent=t0});return}
+  if(d.read){const pg=parseInt(($('rdp')||{}).value,10)||0;const r=S.progress._reading||(S.progress._reading={log:[]});r.log=r.log||[];r.log.push({t:Date.now(),p:pg});saveLesson('_reading',true);homeView();return}
   if(d.say){stopAll();tts(d.say,0.85);return}
-  if(d.line){play(d.line,d.text,false);return}
+  if(d.line!==undefined){play(d.line,d.text,!!d.slow);return}
   if(d.stopall){stopAll();return}
   if(d.playfile){stopAll();const t=b.textContent;b.textContent='…';try{const u=await fileUrl(d.playfile,d.mime);const a=new Audio(u);cur=a;a.onended=()=>{b.textContent=t};a.play().catch(()=>{});b.textContent=t}catch(err){b.textContent=t}return}
   if(view.name==='lesson'){
     const l=L[view.i],P=lp(l.id),steps=stepsFor(l);
     if(d.ans!==undefined){if(P.answers[d.ans]!==undefined)return;P.answers[d.ans]=+d.v;saveLesson(l.id);const y=window.scrollY;lessonView(view.i);window.scrollTo(0,y);return}
+    if(d.rp){roleplay(l,d.rp==='slow',b);return}
     if(d.dlg){playSeq(l.dialog.lines.map((x,k)=>({key:`${l.id}-l${k+1}`,text:x[1],slow:d.dlg==='slow',gap:600})));return}
     if(d.showtext){P.answers.showText=!P.answers.showText;const y=window.scrollY;lessonView(view.i);window.scrollTo(0,y);return}
     if(d.model){P.answers.showModel=!P.answers.showModel;saveLesson(l.id);lessonView(view.i);return}
@@ -548,8 +609,8 @@ document.addEventListener('click',async e=>{
     if(d.fwd){if(R.on)return;const w=$('wr');if(w)P.write=w.value;P.step=Math.min(P.step+1,steps.length-1);if(steps[P.step]==='done'){P.done=true;P.doneAt=P.doneAt||Date.now()}saveLesson(l.id,steps[P.step]==='done');lessonView(view.i);window.scrollTo(0,0);return}
   }
   if(view.name==='helper'){
-    if(d.hrec){const key=d.hrec;recStart(key,(s,x)=>{if(s==='rec')redrawTask(key);if(s==='tick'){const el=$('tks-'+key);if(el)el.textContent=' · recording… '+mmss(x)}if(s==='err'){redrawTask(key);const el=$('tks-'+key);if(el)el.textContent=' · '+x}if(s==='done')uploadLine(key,x.blob,'audio/wav')},{transcribe:false,rate:22050,max:60});return}
-    if(d.hstop){const key=d.hstop;recStop((s,x)=>{if(s==='err'){redrawTask(key);const el=$('tks-'+key);if(el)el.textContent=' · '+x}if(s==='done')uploadLine(key,x.blob,'audio/wav')},{rate:22050});return}
+    if(d.hrec){const key=d.hrec;recStart(key,(s,x)=>{if(s==='rec')redrawTask(key);if(s==='tick'){const el=$('tks-'+key);if(el)el.textContent=' · recording… '+mmss(x)}if(s==='err'){redrawTask(key);const el=$('tks-'+key);if(el)el.textContent=' · '+x}if(s==='done')uploadLine(key,x.blob,'audio/wav')},{transcribe:false,rate:key.includes('-car')?16000:22050,max:key.includes('-car')?300:60});return}
+    if(d.hstop){const key=d.hstop;recStop((s,x)=>{if(s==='err'){redrawTask(key);const el=$('tks-'+key);if(el)el.textContent=' · '+x}if(s==='done')uploadLine(key,x.blob,'audio/wav')},{rate:key.includes('-car')?16000:22050});return}
     if(d.fbsave){const id=d.fbsave;const t=$('fb-'+id).value.trim();const m=$('fbs-'+id);m.textContent='saving…';try{await api('feedback',{token:TOKEN,lessonId:id,text:t});S.feedback[id]={text:t,updated:new Date().toISOString()};m.textContent='saved ✓'}catch(err){m.textContent='not saved – try again'}return}
     if(d.xadd){const type=document.querySelector('input[name=xt]:checked').value;const lessonId=$('xl').value;const msg=$('xmsg');let data;
       if(type==='mc'){const q=$('xq').value.trim();const opts=[0,1,2].map(k=>$('xo'+k).value.trim()).filter(Boolean);const c=+document.querySelector('input[name=xc]:checked').value;if(!q||opts.length<2||!$('xo'+c).value.trim()){msg.textContent='Add a question, at least 2 answers, and tick the correct one.';return}
@@ -562,7 +623,7 @@ document.addEventListener('click',async e=>{
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.name==='xt'){$('xmc').hidden=t.value!=='mc';$('xsp').hidden=t.value!=='speak'}
-  if(t.dataset&&t.dataset.hup&&t.files&&t.files[0]){const f=t.files[0];if(f.size>12*1024*1024){alertMsg(t.dataset.hup,'file too big (max 12 MB)');return}uploadLine(t.dataset.hup,f,f.type||'audio/mpeg')}
+  if(t.dataset&&t.dataset.hup&&t.files&&t.files[0]){const f=t.files[0];if(f.size>14*1024*1024){alertMsg(t.dataset.hup,'file too big (max 14 MB)');return}uploadLine(t.dataset.hup,f,f.type||'audio/mpeg')}
 });
 function alertMsg(key,m){const s=$('tks-'+key);if(s)s.textContent=' · '+m}
 document.addEventListener('input',e=>{if(e.target.id==='wr'&&view.name==='lesson'){const l=L[view.i];lp(l.id).write=e.target.value;saveLesson(l.id)}});
