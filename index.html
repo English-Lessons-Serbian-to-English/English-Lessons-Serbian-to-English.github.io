@@ -691,7 +691,7 @@ function hTasks(){
   return `<h2>Your tasks</h2>
   <div class="card"><b>1. Most important: car episodes.</b> Every lesson has a short car episode in 2 parts. Read each part’s script aloud and record it (or record on your phone’s voice memos and upload). Where it says [PAUZA], stay silent for about 3 seconds so he can repeat. Speak slowly and clearly. Do each week before he reaches it.<br><br>
   <b>2. Optional: example sentences</b>, so the lessons use your voice instead of the computer voice.<br><br>
-  <b>3. Weekly:</b> listen to 1–2 of his voice notes in <i>His progress</i> and leave a short encouraging message in Serbian; add 2–3 real-life questions in <i>Add questions</i>.</div>`+
+  <b>3. Weekly:</b> read his writing in <i>His progress</i> and leave a short encouraging message in Serbian (correct 2–3 mistakes); add 2–3 real-life questions in <i>Add questions</i>.</div>`+
   C.weeks.map(w=>{const ls_=L.filter(l=>l.week===w.n);const cars=ls_.flatMap(carList);const lines=ls_.flatMap(lineList);const nc=cars.filter(x=>S.audio[x.key]).length,nl=lines.filter(x=>S.audio[x.key]).length;
     return `<details ${w.n===firstOpenWeek()?'open':''}><summary>Week ${w.n}: ${esc(w.en)} <span class="pill ${nc===cars.length?'ok':''}">car ${nc}/${cars.length}</span> <span class="pill ${nl===lines.length?'ok':''}">lines ${nl}/${lines.length}</span></summary>
     ${ls_.map(l=>`<h3 style="margin-top:14px">${L.indexOf(l)+1}. ${esc(l.title[1])} <span class="hint">– ${esc(l.theory.en)}</span></h3>${carList(l).map(x=>taskRow(x)).join('')}
