@@ -117,6 +117,7 @@ textarea{min-height:110px;resize:vertical}
 .task .m{font-size:14px;color:var(--mute)}
 .task.ok .t::before{content:"✓ ";color:var(--ok);font-weight:800}
 details{margin:0 0 12px}
+.learn h3{margin:18px 0 8px}.learn h3:first-child{margin-top:0}ul.tl{margin:6px 0 12px;padding-left:22px}ul.tl li{margin:0 0 8px;line-height:1.5}.learn .exl{margin:8px 0 12px}
 .cp{display:flex;flex-direction:column;padding:10px 12px;border:1px solid #ddd;border-radius:10px;margin:0 0 8px}.cp span{font-size:15px;color:#555}.cp.on{border-color:#1a7f5a;background:#eef8f3}
 .steps .sep{color:#999;font-weight:400;margin:0 4px}
 summary{cursor:pointer;font-weight:700;padding:10px 0;font-size:18px}
@@ -146,12 +147,12 @@ summary{cursor:pointer;font-weight:700;padding:10px 0;font-size:18px}
 <div id="demo" class="demo" hidden>Demo: nije podešeno čuvanje na serveru – napredak se čuva samo na ovom uređaju. (PIN 1111 = učenik, 2222 = Nina)</div>
 <header class="band"><div class="wrap" id="hdr"></div></header>
 <main class="band"><div class="wrap" id="page"></div></main>
-<script src="config.js?v=1796328800"></script>
-<script src="lessons-w1.js?v=1796328800"></script>
-<script src="lessons-w2.js?v=1796328800"></script>
-<script src="lessons-w3.js?v=1796328800"></script>
-<script src="lessons-w4.js?v=1796328800"></script>
-<script src="roadmap.js?v=1796328800"></script>
+<script src="config.js?v=1796329136"></script>
+<script src="lessons-w1.js?v=1796329136"></script>
+<script src="lessons-w2.js?v=1796329136"></script>
+<script src="lessons-w3.js?v=1796329136"></script>
+<script src="lessons-w4.js?v=1796329136"></script>
+<script src="roadmap.js?v=1796329136"></script>
 <script>
 {
 /* ================= basics ================= */
@@ -354,6 +355,15 @@ const plain=s=>String(s).replace(/\{[A-Z]:([^}]*)\}/g,'$1');
 const TAGN={S:'subjekat (KO)',V:'glagol (RADI)',O:'objekat / dopuna (ŠTA)',P:'mesto (GDE)',T:'vreme (KADA)',N:'imenica',Z:'zamenica',A:'pridev',D:'prilog',R:'predlog',C:'veznik',X:'član'};
 const tagged=s=>esc(s).replace(/\{([A-Z]):([^}]*)\}/g,(m,t,w)=>`<span class="tg tg-${t}" title="${TAGN[t]||''}">${w}</span>`).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
 function legendFor(texts){const used=new Set();texts.forEach(t=>{for(const m of String(t).matchAll(/\{([A-Z]):/g))used.add(m[1])});return used.size?`<div class="legend">${[...used].map(t=>`<span class="tg tg-${t}">${TAGN[t]}</span>`).join('')}</div>`:''}
+function learnHTML(lines){let h='',ul=false;const close=()=>{if(ul){h+='</ul>';ul=false}};
+  for(const x of lines){if(x.startsWith('## ')){close();h+=`<h3>${tagged(x.slice(3))}</h3>`}
+   else if(x.startsWith('- ')){if(!ul){h+='<ul class="tl">';ul=true}h+=`<li>${tagged(x.slice(2))}</li>`}
+   else if(x.startsWith('= ')){close();const [en,sr]=x.slice(2).split(' | ');h+=`<div class="exl"><div class="pb"><button data-say="${esc(plain(en))}" aria-label="Poslušaj">▶</button></div><span class="en2" lang="en">${tagged(en)}</span><span class="tr">${esc(sr||'')}</span></div>`}
+   else{close();h+=`<p>${tagged(x)}</p>`}}
+  close();return h}
+function sections(t){const out=[];let cur=null;for(const x of t.learn){if(x.startsWith('## ')||!cur){cur={title:x.startsWith('## ')?x.slice(3):`${t.term} (${t.en})`,lines:[]};out.push(cur);if(x.startsWith('## '))continue}cur.lines.push(x)}return out}
+const sname=st=>/^L\d+$/.test(st)?'Naučite':STEPNAME[st];
+const shalf=st=>/^L\d+$/.test(st)?'t':HALF[st];
 function homeView(){
   view={name:'home'};header();SR_=true;
   const nextIdx=L.findIndex(l=>!(S.progress[l.id]&&S.progress[l.id].done));
@@ -373,33 +383,26 @@ function homeView(){
 
 /* ----- car episodes ----- */
 function carScript(l){
-  const ex=l.theory.examples.map(e=>`${plain(e[0])}   [PAUZA – on ponavlja]`).join('\n');
-  const dl=l.dialog.lines.map(d=>`${d[0]}: ${d[1]}`).join('\n');
-  const dl2=l.dialog.lines.map(d=>d[0]==='Aleksandar'?`[PAUZA – on kaže: „${d[1]}”]`:`${d[0]}: ${d[1]}`).join('\n');
-  const sp=l.speak.map(s=>`Pitanje: ${s[0]}\n[PAUZA 10 sekundi]\nNa primer: ${s[3]||s[2]}`).join('\n\n');
+  const ex=l.theory.examples.map(e=>`${plain(e[0])}   [PAUZA – on ponavlja]   ${plain(e[0])}`).join('\n');
   return [
    {n:1,title:'Objašnjenje i primeri',text:`${l.car.intro}\n\nSada primeri. Posle svakog, ponovite naglas.\n${ex}`},
-   {n:2,title:'Razgovor',text:`Slušajte razgovor. ${l.dialog.sr}\n${dl}\n\nSada Vi budite Aleksandar. Kada čujete pauzu, izgovorite njegovu rečenicu.\n${dl2}`},
-   {n:3,title:'Vaš red',text:`Sada odgovorite naglas, na engleskom.\n\n${sp}`},
-   {n:4,title:'Ponavljanje',text:`${l.car.recap}\n\nNove reči:\n${l.words.map(w=>`${w[0]} – ${w[1]}`).join('\n')}`}];
+   {n:2,title:'Ponavljanje i nove reči',text:`${l.car.recap}\n\nNove reči – ponovite posle mene:\n${l.words.map(w=>`${w[0]} – ${w[1]}   [PAUZA]`).join('\n')}`}];
 }
 function srVoice(){try{return speechSynthesis.getVoices().find(v=>/^(sr|hr|bs)[-_]?/i.test(v.lang))||null}catch(e){return null}}
 const CUE={
  start:{sr:'Lekcija u kolima. Slušajte i govorite naglas.',en:'Car lesson. Listen and speak.'},
- p1:{sr:'Prvi deo. Slušajte i ponovite posle zvuka.',en:'Part one. Listen. After the beep, repeat.'},
+ p1:{sr:'Prvi deo. Objašnjenje i primeri. Posle zvuka, ponovite rečenicu.',en:'Part one. Listen. After the beep, repeat.'},
  p2a:{sr:'Drugi deo. Slušajte razgovor.',en:'Part two. Listen to the conversation.'},
  p2b:{sr:'Sada ste Vi Aleksandar. Posle zvuka, recite njegovu rečenicu.',en:'Now you are Aleksandar. After the beep, say his sentence.'},
  p3:{sr:'Treći deo. Odgovorite na pitanje posle zvuka.',en:'Part three. Answer the question after the beep.'},
  ex:{sr:'Na primer:',en:'For example:'},
- p4:{sr:'Četvrti deo. Nove reči. Ponovite posle zvuka.',en:'Part four. New words. Repeat after the beep.'},
+ p4:{sr:'Drugi deo. Ponavljanje i nove reči. Ponovite posle zvuka.',en:'Part two. New words. Repeat after the beep.'},
  end:{sr:'Bravo. Kraj lekcije.',en:'Well done. That is the end of the lesson.'}};
 function cue(k,part){const c=CUE[k],sr=!!srVoice();return{key:'',text:sr?c.sr:c.en,lang:sr?'sr':'en',gap:500,part}}
 const beep=(gap,part)=>({beep:true,gap,part});
 function carParts(l){return [
-  {n:1,sr:'Primeri – slušajte i ponovite',what:'Čujete rečenicu, pa zvuk. Posle zvuka ponovite rečenicu naglas. Zatim je čujete još jednom.'},
-  {n:2,sr:'Razgovor – Vi ste Aleksandar',what:'Prvo slušate ceo razgovor. Zatim ga čujete ponovo, ali posle zvuka Vi izgovarate Aleksandrove rečenice.'},
-  {n:3,sr:'Pitanja – Vaš red',what:'Čujete pitanje, pa zvuk. Odgovorite naglas (imate oko 10 sekundi). Zatim čujete primer dobrog odgovora.'},
-  {n:4,sr:'Nove reči',what:'Čujete reč, pa zvuk. Ponovite reč naglas.'}]}
+  {n:1,sr:'Objašnjenje i primeri',what:'Prvo slušate objašnjenje današnje teme. Zatim primere: čujete rečenicu, pa zvuk „bip” – ponovite rečenicu naglas. Posle toga je čujete još jednom.'},
+  {n:2,sr:'Ponavljanje i nove reči',what:'Kratko ponavljanje teorije. Zatim nove reči: čujete reč, pa „bip” – ponovite je naglas.'}]}
 function carItems(l,withStart){
   const out=[];if(withStart)out.push(cue('start',0));
   const srOK=!!srVoice();
@@ -407,11 +410,7 @@ function carItems(l,withStart){
   const say=t=>Math.max(2500,t.split(' ').length*650);
   part(1,()=>{out.push(cue('p1',1));if(srOK)out.push({key:'',text:l.car.intro,lang:'sr',gap:700,part:1});
     l.theory.examples.forEach((e,k)=>{const t=plain(e[0]);out.push({key:`${l.id}-e${k+1}`,text:t,gap:300,part:1},beep(say(t),1),{key:`${l.id}-e${k+1}`,text:t,gap:1200,part:1})})});
-  part(2,()=>{out.push(cue('p2a',2));l.dialog.lines.forEach((d,k)=>out.push({key:`${l.id}-l${k+1}`,text:d[1],gap:600,part:2}));
-    out.push({gap:800,silent:true,part:2},cue('p2b',2));
-    l.dialog.lines.forEach((d,k)=>{if(d[0]==='Aleksandar')out.push(beep(Math.max(3000,d[1].split(' ').length*700),2),{key:`${l.id}-l${k+1}`,text:d[1],gap:900,part:2});else out.push({key:`${l.id}-l${k+1}`,text:d[1],gap:400,part:2})})});
-  part(3,()=>{out.push(cue('p3',3));l.speak.forEach((s,k)=>{out.push({key:`${l.id}-s${k+1}`,text:s[0],gap:300,part:3},beep(10000,3),cue('ex',3),{key:'',text:s[3]||s[2],gap:1500,part:3})})});
-  part(4,()=>{out.push(cue('p4',4));if(srOK)out.push({key:'',text:l.car.recap,lang:'sr',gap:700,part:4});l.words.forEach(w=>{const t=w[0];out.push({key:'',text:t,gap:200,part:4},beep(1800,4))})});
+  part(2,()=>{out.push(cue('p4',2));if(srOK)out.push({key:'',text:l.car.recap,lang:'sr',gap:700,part:2});l.words.forEach(w=>{out.push({key:'',text:w[0],gap:200,part:2},beep(1800,2))})});
   out.push(cue('end',5));return out;
 }
 let actx=null;
@@ -449,11 +448,11 @@ const tok=s=>s.replace(/[.,?!]/g,'').split(/\s+/).filter(Boolean);
 function findItems(l){return l.theory.find.map(f=>{const o=[...new Set(tok(f[0]))];return{q:f[2]||l.theory.findQ,sent:f[0],o,c:o.findIndex(x=>x.toLowerCase()===f[1].toLowerCase())}})}
 function extrasFor(l,type){return (S.extras||[]).filter(x=>x.lessonId===l.id&&x.type===type)}
 function stepsFor(l){
-  const s=['learn','spellrule','words','summary'];if(reviewItems(l).length)s.push('review');s.push('find','practice','spelling','wordquiz','listen','roleplay');
-  if(extrasFor(l,'mc').length)s.push('extra');s.push('speak');if(l.write)s.push('write');s.push('done');return s;
+  const s=sections(l.theory).map((x,k)=>'L'+k);s.push('examples','spellrule','words','summary');if(reviewItems(l).length)s.push('review');s.push('find','practice','spelling','wordquiz');
+  if(extrasFor(l,'mc').length)s.push('extra');if(l.write)s.push('write');s.push('done');return s;
 }
-const STEPNAME={spellrule:'Pravopis – pravilo',summary:'Pregled teorije',wordquiz:'Reči – test',review:'Ponavljanje',learn:'Naučite',find:'Pronađite',practice:'Vežbajte',spelling:'Pravopis – vežba',words:'Nove reči',listen:'Slušanje',roleplay:'Uloga',extra:'Dodatna pitanja',speak:'Govor',write:'Pisanje',done:'Kraj'};
-const HALF={learn:'t',spellrule:'t',words:'t',summary:'t',review:'p',find:'p',practice:'p',spelling:'p',wordquiz:'p',listen:'p',roleplay:'p',extra:'p',speak:'p',write:'p'};
+const STEPNAME={examples:'Primeri',spellrule:'Pravopis – pravilo',summary:'Pregled teorije',wordquiz:'Reči – test',review:'Ponavljanje',learn:'Naučite',find:'Pronađite',practice:'Vežbajte',spelling:'Pravopis – vežba',words:'Nove reči',listen:'Slušanje',roleplay:'Uloga',extra:'Dodatna pitanja',speak:'Govor',write:'Pisanje',done:'Kraj'};
+const HALF={examples:'t',learn:'t',spellrule:'t',words:'t',summary:'t',review:'p',find:'p',practice:'p',spelling:'p',wordquiz:'p',listen:'p',roleplay:'p',extra:'p',speak:'p',write:'p'};
 function mcBlock(prefix,items,P,showWhy){
   return items.map((it,k)=>{const key=prefix+k;const a=P.answers[key];const answered=a!==undefined;
     return `<div class="q"><span class="qt">${esc(it.q)}</span>${it.sent?`<p class="sent" lang="en">${esc(it.sent)}</p>`:''}${it.big?`<p class="sent" lang="en">${esc(it.big)}</p>`:''}<div class="opts">${it.o.map((o,j)=>{let cls='';if(answered){if(j===it.c)cls='right';else if(j===a)cls='wrong'}return `<button class="opt ${cls}" data-ans="${key}" data-v="${j}" ${answered?'disabled':''}>${esc(o)}</button>`}).join('')}</div>
@@ -467,17 +466,17 @@ function lessonView(i){
   const st=steps[P.step];
   let body='';
   if(st==='review'){body=`<h2>Ponavljanje</h2><p class="lead">Reči iz prethodnih lekcija. Izaberite englesku reč.</p>`+mcBlock('rv',reviewItems(l).map(x=>({...x})),P)}
-  if(st==='learn'){body=`<h2>${esc(t.term)} <span class="hint">(${esc(t.en)})</span></h2>${legendFor([...t.learn,...t.examples.map(e=>e[0])])}
-    <div class="ex">${t.learn.map(p=>`<p>${tagged(p)}</p>`).join('')}</div>
-    <h3>Primeri – poslušajte i ponovite naglas</h3><div class="dlg">${t.examples.map((e,k)=>`<div class="exl"><div class="pb"><button data-line="${l.id}-e${k+1}" data-text="${esc(plain(e[0]))}" aria-label="Poslušaj">▶</button><button data-line="${l.id}-e${k+1}" data-text="${esc(plain(e[0]))}" data-slow="1" aria-label="Sporije">🐢</button></div><span class="en2" lang="en">${tagged(e[0])}</span><span class="tr">${esc(e[1])}</span></div>`).join('')}</div>`}
+  if(/^L\d+$/.test(st)){const secs=sections(t),k=+st.slice(1),sec=secs[k];
+    body=`<p class="hint" style="margin:0">${esc(t.term)} (${esc(t.en)}) · deo ${k+1} od ${secs.length}</p><h2>${tagged(sec.title)}</h2>${legendFor(sec.lines)}<div class="ex learn">${learnHTML(sec.lines)}</div>`}
+  if(st==='examples'){body=`<h2>Primeri – poslušajte i ponovite naglas</h2>${legendFor(t.examples.map(e=>e[0]))}<div class="dlg">${t.examples.map((e,k)=>`<div class="exl"><div class="pb"><button data-line="${l.id}-e${k+1}" data-text="${esc(plain(e[0]))}" aria-label="Poslušaj">▶</button><button data-line="${l.id}-e${k+1}" data-text="${esc(plain(e[0]))}" data-slow="1" aria-label="Sporije">🐢</button></div><span class="en2" lang="en">${tagged(e[0])}</span><span class="tr">${esc(e[1])}</span></div>`).join('')}</div>`}
   if(st==='find'){body=`<h2>Pronađite</h2><p class="lead">Praksa počinje. Dodirnite pravu reč u rečenici.</p>`+mcBlock('fd',findItems(l),P)}
   if(st==='practice'){body=`<h2>Vežbajte</h2><p class="lead">${esc(t.term)}: izaberite tačan odgovor. Posle svakog odgovora pročitajte objašnjenje.</p>`+mcBlock('g',t.practice.map(g=>({q:g[0],o:g[1],c:g[2],why:g[3]})),P,true)}
   if(st==='spellrule'){body=`<h2>Pravopis – pravilo</h2><p class="lead">Pročitajte pravilo. Vežbaćemo ga u drugom delu lekcije.</p><div class="ex"><p>${tagged(l.spelling.tip)}</p></div>`}
   if(st==='summary'){body=`<h2>Pregled teorije</h2><p class="lead">To je teorija za danas. Pročitajte još jednom, pa prelazimo na vežbe.</p>
-    <div class="ex"><p><b>${esc(t.term)} (${esc(t.en)})</b></p>${t.learn.map(p=>`<p>${tagged(p)}</p>`).join('')}</div>
+    <div class="ex learn"><p><b>${esc(t.term)} (${esc(t.en)})</b></p>${learnHTML(t.learn.filter(x=>x.startsWith('## ')||x.startsWith('- ')||!t.learn.some(y=>y.startsWith('- '))))}</div>
     <div class="ex"><p><b>Pravopis:</b> ${tagged(l.spelling.tip)}</p></div>
     <div class="ex"><p><b>Nove reči:</b> ${l.words.map(w=>`<span lang="en">${esc(w[0])}</span> – ${esc(w[1])}`).join(' · ')}</p></div>
-    <p class="lead" style="margin-top:14px">Sledeće: <b>Praksa</b> – vežbe, slušanje, razgovor i govor.</p>`}
+    <p class="lead" style="margin-top:14px">Sledeće: <b>Praksa</b> – pismene vežbe na ovu temu.</p>`}
   if(st==='spelling'){body=`<h2>Pravopis – vežba</h2><details class="ex"><summary>Podsetnik: pravilo</summary><p>${tagged(l.spelling.tip)}</p></details>`+mcBlock('sp',l.spelling.items.map(g=>({q:g[0],o:g[1],c:g[2],why:g[3]})),P,true)}
   if(st==='words'){body=`<h2>Nove reči</h2><p class="lead">Tema: ${esc(l.theme[0])}. Poslušajte (▶) i ponovite naglas. Test je u drugom delu lekcije.</p>
     <div class="words">${l.words.map(w=>`<div class="wc"><button data-say="${esc(w[0].replace(/^to /,''))}" aria-label="Poslušaj">▶</button><b>${esc(w[0])}</b><span>${esc(w[1])}</span></div>`).join('')}</div>`}
@@ -502,18 +501,17 @@ function lessonView(i){
     ${fb&&fb.text?`<div class="fb"><b>Poruka od Nine:</b><br>${esc(fb.text)}</div>`:''}
     <div class="row">${i+1<L.length?`<button class="go" data-open="${i+1}">Sledeća lekcija →</button>`:''}<button data-carl="${i}">🎧 Ponovite u kolima</button><button data-home="1">Početna</button></div>`}
   const fbTop=S.feedback[l.id]&&S.feedback[l.id].text&&st!=='done'&&P.step===0?`<div class="fb"><b>Poruka od Nine:</b><br>${esc(S.feedback[l.id].text)}</div>`:'';
-  const half=HALF[st];
-  $('page').innerHTML=`<div class="steps">${steps.map((s,k)=>`${s==='review'||(s==='find'&&steps[k-1]==='summary')?'<b class="sep">|</b>':''}<i class="${k<P.step?'d':k===P.step?'n':''}" title="${STEPNAME[s]}"></i>`).join('')}</div>
+  const half=shalf(st);
+  $('page').innerHTML=`<div class="steps">${steps.map((s,k)=>`${steps[k-1]==='summary'?'<b class="sep">|</b>':''}<i class="${k<P.step?'d':k===P.step?'n':''}" title="${sname(s)}"></i>`).join('')}</div>
    ${half?`<span class="half ${half}">${half==='t'?'Teorija':'Praksa'}</span>`:''}
-   <p class="saved" style="margin:0 0 14px">${STEPNAME[st]} · korak ${P.step+1} od ${steps.length} · <span id="saved"></span></p>${fbTop}${body}
+   <p class="saved" style="margin:0 0 14px">${sname(st)} · korak ${P.step+1} od ${steps.length} · <span id="saved"></span></p>${fbTop}${body}
    ${st!=='done'?`<div class="nav"><button data-back="1">${P.step?'← Nazad':'← Početna'}</button><button class="go" data-fwd="1">${steps[P.step+1]==='done'?'Završi lekciju ✓':'Dalje →'}</button></div>`:''}`;
 }
 function speakPrompts(l){return l.speak.map((s,k)=>({key:`${l.id}-s${k+1}`,en:s[0],sr:s[1],hint:s[2],model:s[3]})).concat(extrasFor(l,'speak').map(x=>({key:'xs-'+x.id,en:x.en,sr:x.sr||'',hint:x.hint||''})))}
 function scores(l,P){
   const cnt=(prefix,items)=>{let c=0;items.forEach((it,k)=>{if(P.answers[prefix+k]===it.c)c++});return[c,items.length]};
   const out=[];const rv=reviewItems(l);if(rv.length)out.push(['Ponavljanje',...cnt('rv',rv)]);
-  out.push(['Pronađite',...cnt('fd',findItems(l))],['Vežbajte',...cnt('g',l.theory.practice.map(g=>({c:g[2]})))],['Pravopis',...cnt('sp',l.spelling.items.map(g=>({c:g[2]})))],['Reči',...cnt('wq',wordQuiz(l))],['Slušanje',...cnt('lq',l.listenQs.map(q=>({c:q[2]})))]);
-  const sp=Object.keys(P.speak||{}).length;out.push(['Govor',sp,speakPrompts(l).length]);return out;
+  out.push(['Pronađite',...cnt('fd',findItems(l))],['Vežbajte',...cnt('g',l.theory.practice.map(g=>({c:g[2]})))],['Pravopis',...cnt('sp',l.spelling.items.map(g=>({c:g[2]})))],['Reči',...cnt('wq',wordQuiz(l))]);return out;
 }
 function spCard(l,p,P){
   const r=P.speak[p.key];const on=R.on&&R.key===p.key;

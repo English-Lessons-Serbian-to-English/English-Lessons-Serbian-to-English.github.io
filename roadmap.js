@@ -11,6 +11,6 @@ phases:[
  ['Months 9–12','Opinion and argument (KS3 S2 + S5) → B1','Giving opinions with reasons, persuade/argue/explain, planning writing, second conditional, reported speech basics. Re-assessment.'],
  ['Year 2','KS3 proper (S1 + S4)','Working through the CGP KS3 workbook with Serbian support: imagery, metaphor, poetry, plays, then Shakespeare through a simplified reader.']],
 checks:'Every 5th lesson is a review. Monthly: compare his writing and voice-note transcripts with the questionnaire. Every 3 months: a new placement test (not the same questions).',
-nina:'Nina: 1) record the car episodes (one script per lesson, four short parts) before he reaches them – the most important task; 2) optionally record dialogue lines so lessons use her voice; 3) add a few real-life questions; 4) once a week listen to 1–2 voice notes and leave a short message in Serbian.',
+nina:'Nina: 1) record the car episodes (one script per lesson, two short parts) before he reaches them – the most important task; 2) optionally record example sentences so lessons use her voice; 3) add a few real-life questions; 4) once a week listen to 1–2 voice notes and leave a short message in Serbian.',
 book:'Reader: Penguin Readers Level 2 – “How to Turn Down a Billion Dollars” (true business story). Level 3 from about month 3.'
 };
