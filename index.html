@@ -147,12 +147,12 @@ summary{cursor:pointer;font-weight:700;padding:10px 0;font-size:18px}
 <div id="demo" class="demo" hidden>Demo: nije podešeno čuvanje na serveru – napredak se čuva samo na ovom uređaju. (PIN 1111 = učenik, 2222 = Nina)</div>
 <header class="band"><div class="wrap" id="hdr"></div></header>
 <main class="band"><div class="wrap" id="page"></div></main>
-<script src="config.js?v=1796329136"></script>
-<script src="lessons-w1.js?v=1796329136"></script>
-<script src="lessons-w2.js?v=1796329136"></script>
-<script src="lessons-w3.js?v=1796329136"></script>
-<script src="lessons-w4.js?v=1796329136"></script>
-<script src="roadmap.js?v=1796329136"></script>
+<script src="config.js?v=1796329733"></script>
+<script src="lessons-w1.js?v=1796329733"></script>
+<script src="lessons-w2.js?v=1796329733"></script>
+<script src="lessons-w3.js?v=1796329733"></script>
+<script src="lessons-w4.js?v=1796329733"></script>
+<script src="roadmap.js?v=1796329733"></script>
 <script>
 {
 /* ================= basics ================= */
@@ -214,6 +214,7 @@ async function syncDirty(){
 let saveTimer=null;
 function saveLesson(id,immediate){
   const p=S.progress[id];p.updated=Date.now();
+  if(PREVIEW){ls.set('el-preview',S.progress);setSaved('ok');return Promise.resolve()}
   const d=ls.get('el-dirty',{});d[id]=p;ls.set('el-dirty',d);
   setSaved('…');
   clearTimeout(saveTimer);
@@ -325,7 +326,7 @@ function header(){
   const doneN=L.filter(l=>S.progress[l.id]&&S.progress[l.id].done).length;
   const nextIdx=L.findIndex(l=>!(S.progress[l.id]&&S.progress[l.id].done));
   if(helper){
-    h.innerHTML=`<div class="top"><h1>English lessons</h1><div class="row"><span class="who">${esc(S.me.name)} · teacher</span><button id="logout">Log out</button></div></div>
+    h.innerHTML=`<div class="top"><h1>English lessons</h1><div class="row"><span class="who">${esc(S.me.name)} · teacher</span><button data-preview="1">👁 Preview his course (English)</button><button id="logout">Log out</button></div></div>
     <p class="sub">${esc(S.student)}: ${doneN} of ${L.length} lessons done in month 1</p>
     <div class="tabs">${[['progress','His progress'],['tasks','Your tasks'],['questions','Add questions'],['plan','Plan']].map(t=>`<button data-tab="${t[0]}" class="${tab===t[0]?'on':''}">${t[1]}</button>`).join('')}</div>`;
   }else{
@@ -361,10 +362,11 @@ function learnHTML(lines){let h='',ul=false;const close=()=>{if(ul){h+='</ul>';u
    else if(x.startsWith('= ')){close();const [en,sr]=x.slice(2).split(' | ');h+=`<div class="exl"><div class="pb"><button data-say="${esc(plain(en))}" aria-label="Poslušaj">▶</button></div><span class="en2" lang="en">${tagged(en)}</span><span class="tr">${esc(sr||'')}</span></div>`}
    else{close();h+=`<p>${tagged(x)}</p>`}}
   close();return h}
-function sections(t){const out=[];let cur=null;for(const x of t.learn){if(x.startsWith('## ')||!cur){cur={title:x.startsWith('## ')?x.slice(3):`${t.term} (${t.en})`,lines:[]};out.push(cur);if(x.startsWith('## '))continue}cur.lines.push(x)}return out}
-const sname=st=>/^L\d+$/.test(st)?'Naučite':STEPNAME[st];
+function sections(t){const out=[];let cur=null;for(const x of t.learn){if(x.startsWith('## ')||!cur){cur={title:x.startsWith('## ')?x.slice(3):(t.term!==t.en?`${t.term} (${t.en})`:t.term),lines:[]};out.push(cur);if(x.startsWith('## '))continue}cur.lines.push(x)}return out}
+const sname=st=>/^L\d+$/.test(st)?STEPNAME.learn:STEPNAME[st];
 const shalf=st=>/^L\d+$/.test(st)?'t':HALF[st];
 function homeView(){
+  if(S.me.role==='student'&&!S.progress._intro){introView();return}
   view={name:'home'};header();SR_=true;
   const nextIdx=L.findIndex(l=>!(S.progress[l.id]&&S.progress[l.id].done));
   const nl=L[nextIdx];
@@ -374,11 +376,11 @@ function homeView(){
     :`<div class="next"><div><b>Bravo! Završili ste ceo prvi mesec.</b><small>Nove lekcije stižu uskoro.</small></div></div>`)+
   `<div class="card"><div class="row" style="justify-content:space-between"><div><b>📖 Čitanje</b><br><span class="hint" style="margin:0">Ove nedelje: ${pagesWeek} strana. Cilj: 10 minuta, 2–3 puta nedeljno.</span></div>
    <div class="row"><input type="text" id="rdp" inputmode="numeric" placeholder="strana" style="width:90px"><button class="sm" data-read="1">Pročitao sam ✓</button></div></div></div>`+
-  C.weeks.map(w=>`<section class="week"><h3>Nedelja ${w.n}: ${esc(w.sr)} <small>· ${esc(w.en)}</small></h3>
+  C.weeks.map(w=>`<section class="week"><h3>Nedelja ${w.n}: ${esc(w.sr)}${w.sr!==w.en?` <small>· ${esc(w.en)}</small>`:''}</h3>
    <div class="ls">${L.map((l,i)=>[l,i]).filter(([l])=>l.week===w.n).map(([l,i])=>{const p=S.progress[l.id];const fb=S.feedback[l.id];
      return `<button class="li ${p&&p.done?'done':''}" data-open="${i}"><span class="num">${p&&p.done?'✓':i+1}</span><span>${esc(l.title[0])} <span class="hint">· ${esc(l.theme[0])}</span>${fb&&fb.text?` <span class="msg">· poruka</span>`:''}</span><span class="st">${p&&p.done?fmtDate(p.doneAt):p&&p.step>0?'započeto':''}</span></button>`}).join('')}</div>
    <div class="row" style="margin:8px 0 0"><button class="sm" data-car="${w.n}">🎧 Cela nedelja u kolima</button></div></section>`).join('')+
-  `<p class="lead" style="font-size:15px">🎧 „U kolima”: pritisnite pre polaska – epizoda ide sama, bez dodirivanja ekrana. Ponavljajte naglas kada čujete pauzu.</p>`;
+  `<div class="row" style="margin:0 0 10px"><button class="sm" data-intro="1">📘 O kursu</button></div><p class="lead" style="font-size:15px">🎧 „U kolima”: pritisnite pre polaska – epizoda ide sama, bez dodirivanja ekrana. Ponavljajte naglas kada čujete pauzu.</p>`;
 }
 
 /* ----- car episodes ----- */
@@ -398,19 +400,19 @@ const CUE={
  ex:{sr:'Na primer:',en:'For example:'},
  p4:{sr:'Drugi deo. Ponavljanje i nove reči. Ponovite posle zvuka.',en:'Part two. New words. Repeat after the beep.'},
  end:{sr:'Bravo. Kraj lekcije.',en:'Well done. That is the end of the lesson.'}};
-function cue(k,part){const c=CUE[k],sr=!!srVoice();return{key:'',text:sr?c.sr:c.en,lang:sr?'sr':'en',gap:500,part}}
+function cue(k,part){const c=CUE[k],sr=!PREVIEW&&!!srVoice();return{key:'',text:sr?c.sr:c.en,lang:sr?'sr':'en',gap:500,part}}
 const beep=(gap,part)=>({beep:true,gap,part});
 function carParts(l){return [
   {n:1,sr:'Objašnjenje i primeri',what:'Prvo slušate objašnjenje današnje teme. Zatim primere: čujete rečenicu, pa zvuk „bip” – ponovite rečenicu naglas. Posle toga je čujete još jednom.'},
   {n:2,sr:'Ponavljanje i nove reči',what:'Kratko ponavljanje teorije. Zatim nove reči: čujete reč, pa „bip” – ponovite je naglas.'}]}
 function carItems(l,withStart){
   const out=[];if(withStart)out.push(cue('start',0));
-  const srOK=!!srVoice();
+  const srOK=PREVIEW||!!srVoice();
   const part=(n,fallback)=>{const key=`${l.id}-car${n}`;if(S.audio[key])out.push({key,text:'',gap:800,part:n});else fallback()};
   const say=t=>Math.max(2500,t.split(' ').length*650);
-  part(1,()=>{out.push(cue('p1',1));if(srOK)out.push({key:'',text:l.car.intro,lang:'sr',gap:700,part:1});
+  part(1,()=>{out.push(cue('p1',1));if(srOK)out.push({key:'',text:l.car.intro,lang:PREVIEW?'en':'sr',gap:700,part:1});
     l.theory.examples.forEach((e,k)=>{const t=plain(e[0]);out.push({key:`${l.id}-e${k+1}`,text:t,gap:300,part:1},beep(say(t),1),{key:`${l.id}-e${k+1}`,text:t,gap:1200,part:1})})});
-  part(2,()=>{out.push(cue('p4',2));if(srOK)out.push({key:'',text:l.car.recap,lang:'sr',gap:700,part:2});l.words.forEach(w=>{out.push({key:'',text:w[0],gap:200,part:2},beep(1800,2))})});
+  part(2,()=>{out.push(cue('p4',2));if(srOK)out.push({key:'',text:l.car.recap,lang:PREVIEW?'en':'sr',gap:700,part:2});l.words.forEach(w=>{out.push({key:'',text:w[0],gap:200,part:2},beep(1800,2))})});
   out.push(cue('end',5));return out;
 }
 let actx=null;
@@ -421,7 +423,7 @@ function carView(kind,idx){
   stopAll();view={name:'car',kind,idx};header();
   const ls=kind==='w'?L.filter(l=>l.week===idx):[L[idx]];
   const items=kind==='w'?carWeek(idx):carItems(L[idx],true);
-  const parts=carParts(ls[0]);
+  const parts=PREVIEW?CARPARTS_EN:carParts(ls[0]);
   $('page').innerHTML=`<h2>🎧 U kolima</h2>
    <p class="lead">${kind==='w'?`Nedelja ${idx}: ${ls.length} lekcija zaredom.`:`Lekcija: „${esc(ls[0].title[0])}”.`} Samo slušate i govorite naglas – ne morate gledati u telefon. Trajanje: oko ${Math.max(5,Math.round(items.reduce((a,it)=>a+(it.gap||900)+(it.text?it.text.split(' ').length*450:300),0)/60000))} min${kind==='w'?'':'.'}</p>
    <div class="ex"><p><b>Kako ide:</b> kada čujete <b>zvuk „bip”</b>, Vaš je red da govorite.</p></div>
@@ -434,6 +436,105 @@ function carGo(from){
   const items=view.items,btn=$('carbtn');btn.textContent='■ Zaustavi';
   playSeq(items,btn,(it,k)=>{view.pos=k;document.querySelectorAll('.cp').forEach(e=>e.classList.toggle('on',+e.dataset.cp===it.part));
     $('carnow').textContent=it.beep?'🔔 Vaš red – govorite naglas':it.part===5?'Kraj ✓':'Slušajte…'},from).then(()=>{if(view.name==='car'){btn.textContent=view.pos>=items.length-1?'↺ Ponovo':'▶ Nastavi'}});
+}
+
+
+/* ================= introduction ================= */
+const INTRO={
+ sr:['## Dobrodošli, Aleksandre!',
+  'Ovo je Vaš kurs engleskog. Napravljen je prema Vašim odgovorima iz upitnika: dobro razumete kada čitate i slušate, a sada gradimo **gramatiku, reči i pisanje** – temelj na kome stoji sve ostalo.',
+  '## Šta ćete naučiti',
+  'Ne učimo napamet gotove fraze. Učimo **kako engleski radi**, korak po korak, kao u školi:',
+  '- **Vrste reči** – šta je imenica, glagol, pridev… i koji posao svaka reč ima u rečenici.',
+  '- **Interpunkcija** – veliko slovo, tačka, zarez, upitnik.',
+  '- **Glagolska vremena** – sadašnje, prošlo i buduće.',
+  '- **Rečenice** – kako se slažu, od najkraće („I work.”) do pasusa i kratke priče.',
+  'Cilj za prvu godinu: **nivo B1** – razgovor sa prijateljima i partnerima, putovanja, jednostavni mejlovi. Posle toga: engleski kakav uče đaci u britanskoj školi (Key Stage 3).',
+  '## Kako izgleda jedna lekcija (20–30 minuta)',
+  '- **1. Teorija** – objašnjenje na srpskom, deo po deo, sa primerima. Polako pročitajte svaki deo.',
+  '- **2. Primeri i nove reči** – poslušajte (▶) i ponovite naglas.',
+  '- **3. Praksa** – vežbe na temu lekcije. Posle svakog odgovora vidite objašnjenje.',
+  '- **4. Pisanje** – nekoliko svojih rečenica. Nina ih pregleda i šalje Vam poruku.',
+  'Boje u primerima pokazuju delove rečenice: {S:subjekat} {V:glagol} {O:objekat} {P:mesto} {T:vreme}.',
+  '## Ostalo',
+  '- **🎧 U kolima** – kratko ponavljanje lekcije samo slušanjem, dok vozite.',
+  '- **📖 Čitanje** – knjiga uz kurs: Penguin Readers Level 2, „How to Turn Down a Billion Dollars” (istinita poslovna priča). 10 minuta, 2–3 puta nedeljno.',
+  '- **Nina** Vam pomaže: snima audio, dodaje pitanja i ostavlja poruke uz lekcije.',
+  '- Napredak se **čuva sam**. Možete prekinuti bilo kada i nastaviti kasnije.',
+  'Preporuka: **jedna lekcija dnevno, 4–5 dana u nedelji.**'],
+ en:['## Welcome, Aleksandar!',
+  'This is your English course. It is built on your answers to the questionnaire: you understand well when you read and listen, and now we build **grammar, vocabulary and writing** – the foundation everything else stands on.',
+  '## What you will learn',
+  'We do not learn ready-made phrases by heart. We learn **how English works**, step by step, like at school:',
+  '- **Word types** – what a noun, a verb, an adjective… is, and what job each word does in a sentence.',
+  '- **Punctuation** – capital letters, full stops, commas, question marks.',
+  '- **Tenses** – present, past and future.',
+  '- **Sentences** – how they are built, from the shortest (“I work.”) to a paragraph and a short story.',
+  'Goal for the first year: **level B1** – conversation with friends and partners, travel, simple emails. After that: English as pupils learn it at a British school (Key Stage 3).',
+  '## What a lesson looks like (20–30 minutes)',
+  '- **1. Theory** – an explanation in Serbian, part by part, with examples. Read each part slowly.',
+  '- **2. Examples and new words** – listen (▶) and repeat aloud.',
+  '- **3. Practice** – exercises on the lesson topic. After each answer you see an explanation.',
+  '- **4. Writing** – a few sentences of your own. Nina checks them and sends you a message.',
+  'The colours in the examples show the parts of a sentence: {S:subject} {V:verb} {O:object} {P:place} {T:time}.',
+  '## Also',
+  '- **🎧 In the car** – a short listening review of the lesson while you drive.',
+  '- **📖 Reading** – the book for the course: Penguin Readers Level 2, “How to Turn Down a Billion Dollars” (a true business story). 10 minutes, 2–3 times a week.',
+  '- **Nina** helps you: she records audio, adds questions and leaves messages with the lessons.',
+  '- Your progress **saves itself**. You can stop at any time and continue later.',
+  'Recommended: **one lesson a day, 4–5 days a week.**']};
+function introView(){
+  stopAll();view={name:'intro'};header();
+  const en=LANG==='en';
+  $('page').innerHTML=`<div class="ex learn">${learnHTML(INTRO[en?'en':'sr'])}</div>
+   <h3>${en?'Month 1 – 20 lessons':'Prvi mesec – 20 lekcija'}</h3>
+   ${C.weeks.map(w=>`<div class="ex"><p style="margin:0 0 6px"><b>${en?'Week':'Nedelja'} ${w.n}: ${esc(en?w.en:w.sr)}</b></p><ul class="tl" style="margin:0">${L.filter(l=>l.week===w.n).map(l=>`<li>${esc(l.title[0])}</li>`).join('')}</ul></div>`).join('')}
+   <div class="row" style="margin-top:16px"><button class="go" data-introok="1">${en?'Let’s start →':'Počnimo →'}</button></div>`;
+}
+
+/* ================= English preview for the teacher ================= */
+let LANG='sr',PREVIEW=false,HS=null;
+const STEPNAME_EN={examples:'Examples',spellrule:'Spelling – rule',summary:'Theory recap',wordquiz:'Words – test',review:'Review',learn:'Learn',find:'Find it',practice:'Practice',spelling:'Spelling – practice',words:'New words',listen:'Listening',roleplay:'Role-play',extra:'Extra questions',speak:'Speaking',write:'Writing',done:'Finish'};
+const TAGN_EN={S:'subject (WHO)',V:'verb (DOES)',O:'object (WHAT)',P:'place (WHERE)',T:'time (WHEN)',N:'noun',Z:'pronoun',A:'adjective',D:'adverb',R:'preposition',C:'conjunction',X:'article'};
+const CARPARTS_EN=[{n:1,sr:'Explanation and examples',what:'First you hear the explanation of today’s topic. Then the examples: you hear a sentence, then a “beep” – repeat the sentence aloud. Then you hear it once more.'},{n:2,sr:'Review and new words',what:'A short review of the theory. Then the new words: you hear a word, then a “beep” – repeat it aloud.'}];
+const UI_EN=[
+ [/Završeno (\d+) od (\d+) lekcija ovog meseca\./,'Finished $1 of $2 lessons this month.'],[/Nedelja (\d+) · lekcija (\d+) od (\d+)/,'Week $1 · lesson $2 of $3'],
+ [/korak (\d+) od (\d+)/,'step $1 of $2'],[/· deo (\d+) od (\d+)/,'· part $1 of $2'],[/Lekcija „(.*)” je završena i sačuvana\./,'Lesson “$1” is finished and saved.'],
+ [/Nedelja (\d+): (\d+) lekcija zaredom\./,'Week $1: $2 lessons in a row.'],[/^Lekcija: „(.*)”\./,'Lesson: “$1”.'],[/Ove nedelje: (\d+) strana\./,'This week: $1 pages.'],
+ [/Samo slušate i govorite naglas – ne morate gledati u telefon\. Trajanje: oko (\d+) min/,'You only listen and speak aloud – no need to look at the phone. Length: about $1 min'],
+ [/^(Nastavite|Sledeća lekcija) · nedelja (\d+)/,(m,a,b)=>(a==='Nastavite'?'Continue':'Next lesson')+' · week '+b],[/^Nedelja (\d+): /,'Week $1: '],
+ ['Bravo! Završili ste ceo prvi mesec.','Well done! You finished the whole first month.'],['Nove lekcije stižu uskoro.','New lessons are coming soon.'],
+ ['Cilj: 10 minuta, 2–3 puta nedeljno.','Goal: 10 minutes, 2–3 times a week.'],['Pročitao sam ✓','I read ✓'],['📖 Čitanje','📖 Reading'],
+ ['🎧 Cela nedelja u kolima','🎧 Whole week in the car'],['🎧 Ponovite u kolima','🎧 Review in the car'],['🎧 U kolima','🎧 In the car'],['📘 O kursu','📘 About the course'],
+ ['„U kolima”: pritisnite pre polaska – epizoda ide sama, bez dodirivanja ekrana. Ponavljajte naglas kada čujete pauzu.','“In the car”: press before you drive – the episode plays by itself, no need to touch the screen. Repeat aloud when you hear the beep.'],
+ [/^Praksa: /,'Practice: '],[/^Tema: /,'Topic: '],[/^Zdravo, /,'Hello, '],[/^Tačno! /,'Correct! '],[/^Netačno\. /,'Wrong. '],[/Tačan odgovor: /,'Correct answer: '],['Počni →','Start →'],['Nastavi →','Continue →'],['· poruka','· message'],['započeto','started'],['Odjava','Log out'],
+ ['Teorija','Theory'],['Praksa','Practice'],['Sačuvano ✓','Saved ✓'],['Čuvam…','Saving…'],['Nije sačuvano – proverite internet. Pokušaćemo ponovo.','Not saved – check the internet. We will try again.'],
+ ['← Nazad','← Back'],['← Početna','← Home'],['Završi lekciju ✓','Finish lesson ✓'],['Dalje →','Next →'],['Sledeća lekcija →','Next lesson →'],
+ ['Primeri – poslušajte i ponovite naglas','Examples – listen and repeat aloud'],['Pročitajte pravilo. Vežbaćemo ga u drugom delu lekcije.','Read the rule. We practise it in the second half of the lesson.'],
+ ['. Poslušajte (▶) i ponovite naglas. Test je u drugom delu lekcije.','. Listen (▶) and repeat aloud. The test is in the second half of the lesson.'],['Tema: ','Topic: '],
+ ['To je teorija za danas. Pročitajte još jednom, pa prelazimo na vežbe.','That is today’s theory. Read it once more, then we move on to the exercises.'],['Pravopis:','Spelling:'],['Nove reči:','New words:'],['Sledeće: ','Next: '],[' – pismene vežbe na ovu temu.',' – written exercises on this topic.'],
+ ['Reči iz prethodnih lekcija. Izaberite englesku reč.','Words from earlier lessons. Choose the English word.'],['Praksa počinje. Dodirnite pravu reč u rečenici.','Practice starts. Tap the right word in the sentence.'],
+ [': izaberite tačan odgovor. Posle svakog odgovora pročitajte objašnjenje.',': choose the correct answer. After each answer, read the explanation.'],['Podsetnik: pravilo','Reminder: the rule'],
+ ['Šta znači ova reč?','What does this word mean?'],['Šta znači:','What does it mean:'],['Tačno!','Correct!'],['Netačno.','Wrong.'],['Tačan odgovor: ','Correct answer: '],
+ ['Pitanja pripremljena posebno za Vas.','Questions prepared especially for you.'],['Sakrij primer','Hide example'],['Prikaži primer','Show example'],['Proverite tekst na Write & Improve (besplatno) ↗','Check your text on Write & Improve (free) ↗'],
+ ['Bravo!','Well done!'],['Poruka od Nine:','Message from Nina:'],['Početna','Home'],
+ ['Kako ide:','How it works:'],[' kada čujete ',' when you hear the '],['zvuk „bip”','“beep”'],[', Vaš je red da govorite.',', it is your turn to speak.'],
+ ['▶ Počni','▶ Start'],['Sledeći deo ⏭','Next part ⏭'],['■ Zaustavi','■ Stop'],['▶ Nastavi','▶ Continue'],['↺ Ponovo','↺ Again'],['🔔 Vaš red – govorite naglas','🔔 Your turn – speak aloud'],['Kraj ✓','The end ✓'],['Slušajte…','Listen…'],
+ ['Nastavi','Continue'],['Počni','Start'],['Ponavljanje','Review'],['Pronađite','Find it'],['Vežbajte','Practice'],['Pravopis – vežba','Spelling – practice'],['Pravopis – pravilo','Spelling – rule'],['Pravopis','Spelling'],['Reči – test','Words – test'],['Reči','Words'],['Nove reči','New words'],['Pregled teorije','Theory recap'],['Dodatna pitanja','Extra questions'],['Pisanje','Writing'],['Primeri','Examples'],['Naučite','Learn']];
+function trText(t){let o=t;for(const [a,b] of UI_EN){if(typeof a==='string'){if(o.trim()===a.trim()||(a.length>12&&o.includes(a)))o=o.split(a).join(b);else if(/^[ .,:]/.test(a)&&o.includes(a))o=o.split(a).join(b)}else o=o.replace(a,b)}return o}
+function trDom(root){if(LANG!=='en'||!root)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;const list=[];while(n=w.nextNode())list.push(n);
+  for(const x of list){if(x.parentElement&&x.parentElement.closest('[lang="en"],.en2,.learn,.sent,.words,.legend'))continue;const v=trText(x.nodeValue);if(v!==x.nodeValue)x.nodeValue=v}
+  root.querySelectorAll('[placeholder]').forEach(e=>{const m={'strana':'page','Pišite ovde…':'Write here…'}[e.placeholder];if(m)e.placeholder=m})}
+new MutationObserver(()=>{trDom($('page'));trDom($('hdr'))}).observe(document.body,{childList:true,subtree:true});
+function startPreview(){
+  HS=S;PREVIEW=true;LANG='en';
+  C.weeks.forEach(w=>{w._sr=w.sr;w.sr=w.en});
+  L.forEach(l=>{l._orig=JSON.stringify(l);l.title[0]=l.title[1];l.theme[0]=l.theme[1];const t=l.theory;t.term=t.en;
+    if(l.en){const e=l.en;t.learn=e.learn;t.examples=e.examples;t.findQ=e.findQ;t.find=t.find.map((f,k)=>[f[0],f[1],(e.findQs||{})[k]]);t.practice=e.practice;l.spelling=e.spelling;l.write=e.write;l.car=e.car;l._hasEn=true}});
+  Object.assign(STEPNAME,STEPNAME_EN);Object.assign(TAGN,TAGN_EN);
+  S={...HS,me:{name:'Aleksandar',role:'student'},progress:ls.get('el-preview',{}),feedback:{}};
+  $('demo').hidden=false;$('demo').innerHTML='Preview in English – this is what Aleksandar sees (in Serbian). Nothing here is saved to his account. <button class="sm" data-endpreview="1">Exit preview</button> <button class="sm" data-resetpreview="1">Reset preview</button>';
+  if(!S.progress._intro)introView();else homeView();window.scrollTo(0,0);
 }
 
 /* ================= lesson player ================= */
@@ -467,7 +568,7 @@ function lessonView(i){
   let body='';
   if(st==='review'){body=`<h2>Ponavljanje</h2><p class="lead">Reči iz prethodnih lekcija. Izaberite englesku reč.</p>`+mcBlock('rv',reviewItems(l).map(x=>({...x})),P)}
   if(/^L\d+$/.test(st)){const secs=sections(t),k=+st.slice(1),sec=secs[k];
-    body=`<p class="hint" style="margin:0">${esc(t.term)} (${esc(t.en)}) · deo ${k+1} od ${secs.length}</p><h2>${tagged(sec.title)}</h2>${legendFor(sec.lines)}<div class="ex learn">${learnHTML(sec.lines)}</div>`}
+    body=`${PREVIEW&&!l._hasEn?'<p class="fb">English version of this lesson is not written yet – it is shown in Serbian. It will be added when this lesson is rewritten in the new, fuller style.</p>':''}<p class="hint" style="margin:0">${esc(t.term)}${t.term!==t.en?' ('+esc(t.en)+')':''} · deo ${k+1} od ${secs.length}</p><h2>${tagged(sec.title)}</h2>${legendFor(sec.lines)}<div class="ex learn">${learnHTML(sec.lines)}</div>`}
   if(st==='examples'){body=`<h2>Primeri – poslušajte i ponovite naglas</h2>${legendFor(t.examples.map(e=>e[0]))}<div class="dlg">${t.examples.map((e,k)=>`<div class="exl"><div class="pb"><button data-line="${l.id}-e${k+1}" data-text="${esc(plain(e[0]))}" aria-label="Poslušaj">▶</button><button data-line="${l.id}-e${k+1}" data-text="${esc(plain(e[0]))}" data-slow="1" aria-label="Sporije">🐢</button></div><span class="en2" lang="en">${tagged(e[0])}</span><span class="tr">${esc(e[1])}</span></div>`).join('')}</div>`}
   if(st==='find'){body=`<h2>Pronađite</h2><p class="lead">Praksa počinje. Dodirnite pravu reč u rečenici.</p>`+mcBlock('fd',findItems(l),P)}
   if(st==='practice'){body=`<h2>Vežbajte</h2><p class="lead">${esc(t.term)}: izaberite tačan odgovor. Posle svakog odgovora pročitajte objašnjenje.</p>`+mcBlock('g',t.practice.map(g=>({q:g[0],o:g[1],c:g[2],why:g[3]})),P,true)}
@@ -633,11 +734,17 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   const d=b.dataset;
   if(d.k!==undefined){if(d.k==='del')pin=pin.slice(0,-1);else if(pin.length<4)pin+=d.k;loginView();if(pin.length===4){$('perr').textContent='Proveravam…';tryLogin()}return}
+  if(b.id==='logout'&&PREVIEW){location.reload();return}
   if(b.id==='logout'){stopAll();TOKEN=null;ls.del('el-token');ls.del('el-cache');pin='';loginView();return}
   if(d.tab){tab=d.tab;helperView();return}
   if(d.refresh){await loadState();helperView();return}
   if(d.open!==undefined){lessonView(+d.open);window.scrollTo(0,0);return}
   if(d.home){homeView();window.scrollTo(0,0);return}
+  if(d.intro){introView();window.scrollTo(0,0);return}
+  if(d.introok){S.progress._intro={seen:Date.now()};saveLesson('_intro',true);homeView();window.scrollTo(0,0);return}
+  if(d.preview){startPreview();return}
+  if(d.endpreview){location.reload();return}
+  if(d.resetpreview){ls.set('el-preview',{});S.progress={};introView();window.scrollTo(0,0);return}
   if(d.car||d.carl!==undefined){carView(d.car?'w':'l',d.car?+d.car:+d.carl);return}
   if(d.carplay){beepNow();if(b.dataset.playing){stopAll();delete b.dataset.playing;b.textContent='▶ Nastavi';return}const it=view.items;carGo(view.pos>=it.length-1?0:view.pos);return}
   if(d.carnext){const it=view.items;const curP=(it[view.pos]||{}).part||0;let k=it.findIndex((x,j)=>j>view.pos&&x.part>curP&&x.part>0);if(k<0)k=0;stopAll();delete $('carbtn').dataset.playing;view.pos=k;setTimeout(()=>carGo(k),120);return}

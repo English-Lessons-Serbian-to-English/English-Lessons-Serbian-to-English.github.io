@@ -2,7 +2,7 @@
 window.ROADMAP = {
 start:'Placement, 1 Dec 2026: A2 Elementary. Strong reading and listening (7/7). Weak grammar (4/10) and vocabulary (3/8). Speaks willingly in short bursts with pauses; “I am living”, “sold and delivery”, “At the morning”, “going to home”; writing: spelling (“compane”, “joob”), no space after full stops, “stresly”.',
 goal:'Long-term destination: KS3 English (CGP KS3 workbook). First milestone: B1 in about 12 months – conversation with friends and partners, travel, simple emails. Then KS3 literature and analysis in year 2.',
-rhythm:'4–5 lessons a week, about 30 minutes each, on his phone: a theory half (grammar explained in Serbian with proper terms, find-it, exercises, spelling) and a practice half (dialogue, role-play, recorded speaking). Each lesson also has a car episode for audio-only practice while driving. Reading: graded reader 10 min, 2–3 times a week.',
+rhythm:'4–5 lessons a week, 20–30 minutes each, on his phone: first the theory (grammar explained in Serbian with proper terms, part by part, then examples, the spelling rule and new words), then written practice on the same topic (find-it, exercises with explanations, spelling, word test, a short piece of writing). Each lesson also has a 2-part car episode for listening and repeating while driving. Reading: graded reader 10 min, 2–3 times a week.',
 phases:[
  ['Month 1','Foundations: word types, punctuation, tenses, sentence structure','KS3 workbook S5 basics. Weeks: word types 1 → word types 2 + punctuation → tenses → building sentences and paragraphs.'],
  ['Month 2','Foundations 2','Comparatives and superlatives, can/must/should, countable/uncountable (some/any, much/many), past continuous, longer stories. Penguin Readers Level 2.'],
