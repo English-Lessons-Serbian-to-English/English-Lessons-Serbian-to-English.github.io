@@ -387,10 +387,12 @@ const tagged=s=>esc(s).replace(/\{([A-Z]):([^}]*)\}/g,(m,t,w)=>`<span class="tg 
 function legendFor(texts){const used=new Set();texts.forEach(t=>{for(const m of String(t).matchAll(/\{([A-Z]):/g))used.add(m[1])});return used.size?`<div class="legend">${[...used].map(t=>`<span class="tg tg-${t}">${TAGN[t]}</span>`).join('')}</div>`:''}
 function tKey(lid,en){let h=5381;for(const c of plain(en).trim())h=((h*33)^c.charCodeAt(0))>>>0;return `${lid}-t${h.toString(36)}`}
 function wKey(lid,w){return tKey(lid,w).replace(/-t(?=[0-9a-z]+$)/,'-w')}
-function learnHTML(lines,lid){let h='',ul=false;const close=()=>{if(ul){h+='</ul>';ul=false}};
+const sameTxt=s=>plain(s).trim().toLowerCase().replace(/[.!?]+$/,'');
+function lineKey(l,en){const k=l.theory.examples.findIndex(e=>sameTxt(e[0])===sameTxt(en));return k>=0?`${l.id}-e${k+1}`:tKey(l.id,en)}
+function learnHTML(lines,ls_){let h='',ul=false;const close=()=>{if(ul){h+='</ul>';ul=false}};
   for(const x of lines){if(x.startsWith('## ')){close();h+=`<h3>${tagged(x.slice(3))}</h3>`}
    else if(x.startsWith('- ')){if(!ul){h+='<ul class="tl">';ul=true}h+=`<li>${tagged(x.slice(2))}</li>`}
-   else if(x.startsWith('= ')){close();const [en,sr]=x.slice(2).split(' | ');const k=lid?tKey(lid,en):'';const has=k&&S&&S.audio&&S.audio[k];h+=`<div class="exl"><div class="pb">${has?`<button data-line="${k}" data-text="" aria-label="Poslušaj">▶</button>`:''}</div><span class="en2" lang="en">${tagged(en)}</span><span class="tr">${esc(sr||'')}</span></div>`}
+   else if(x.startsWith('= ')){close();const [en,sr]=x.slice(2).split(' | ');const k=ls_?lineKey(ls_,en):'';const has=k&&S&&S.audio&&S.audio[k];h+=`<div class="exl"><div class="pb">${has?`<button data-line="${k}" data-text="" aria-label="Poslušaj">▶</button>`:''}</div><span class="en2" lang="en">${tagged(en)}</span><span class="tr">${esc(sr||'')}</span></div>`}
    else{close();h+=`<p>${tagged(x)}</p>`}}
   close();return h}
 function sections(t){const out=[];let cur=null;for(const x of t.learn){if(x.startsWith('## ')||!cur){cur={title:x.startsWith('## ')?x.slice(3):(t.term!==t.en?`${t.term} (${t.en})`:t.term),lines:[]};out.push(cur);if(x.startsWith('## '))continue}cur.lines.push(x)}return out}
@@ -600,7 +602,7 @@ function lessonView(i){
   let body='';
   if(st==='review'){body=`<h2>Ponavljanje</h2><p class="lead">Reči iz prethodnih lekcija. Izaberite englesku reč.</p>`+mcBlock('rv',reviewItems(l).map(x=>({...x})),P)}
   if(/^L\d+$/.test(st)){const secs=sections(t),k=+st.slice(1),sec=secs[k];
-    body=`${PREVIEW&&!l._hasEn?'<p class="fb">English version of this lesson is not written yet – it is shown in Serbian. It will be added when this lesson is rewritten in the new, fuller style.</p>':''}<p class="hint" style="margin:0">${esc(t.term)}${t.term!==t.en?' ('+esc(t.en)+')':''} · deo ${k+1} od ${secs.length}</p><h2>${tagged(sec.title)}</h2>${legendFor(sec.lines)}<div class="ex learn">${learnHTML(sec.lines,l.id)}</div>`}
+    body=`${PREVIEW&&!l._hasEn?'<p class="fb">English version of this lesson is not written yet – it is shown in Serbian. It will be added when this lesson is rewritten in the new, fuller style.</p>':''}<p class="hint" style="margin:0">${esc(t.term)}${t.term!==t.en?' ('+esc(t.en)+')':''} · deo ${k+1} od ${secs.length}</p><h2>${tagged(sec.title)}</h2>${legendFor(sec.lines)}<div class="ex learn">${learnHTML(sec.lines,l)}</div>`}
   if(st==='examples'){body=`<h2>Primeri – poslušajte i ponovite naglas</h2>${legendFor(t.examples.map(e=>e[0]))}<div class="dlg">${t.examples.map((e,k)=>`<div class="exl"><div class="pb">${S.audio[`${l.id}-e${k+1}`]?`<button data-line="${l.id}-e${k+1}" data-text="" aria-label="Poslušaj">▶</button><button data-line="${l.id}-e${k+1}" data-text="" data-slow="1" aria-label="Sporije">🐢</button>`:''}</div><span class="en2" lang="en">${tagged(e[0])}</span><span class="tr">${esc(e[1])}</span></div>`).join('')}</div>`}
   if(st==='find'){body=`<h2>Pronađite</h2><p class="lead">Praksa počinje. Dodirnite pravu reč u rečenici.</p>`+mcBlock('fd',findItems(l),P)}
   if(st==='practice'){body=`<h2>Vežbajte</h2><p class="lead">${esc(t.term)}: izaberite tačan odgovor. Posle svakog odgovora pročitajte objašnjenje.</p>`+mcBlock('g',t.practice.map(g=>({q:g[0],o:g[1],c:g[2],why:g[3]})),P,true)}
@@ -762,7 +764,7 @@ function hProgress(){
   return `<h2>${esc(S.student)}’s progress</h2><p class="lead">${doneN} of ${L.length} lessons done${last?` · last activity ${fmtDate(last)}`:''} · reading logged: ${rd.reduce((a,x)=>a+(+x.p||0),0)} pages (${rd.length} sessions).</p>${rows}${hTests()}
   <div class="row"><button class="sm" data-refresh="1">↻ Refresh</button></div>`;
 }
-function theoryList(l){const t=l.theory,seen=new Set();return t.learn.filter(x=>x.startsWith('= ')).map(x=>x.slice(2).split(' | ')[0]).filter(en=>{const k=tKey(l.id,en);if(seen.has(k))return false;seen.add(k);return true}).map(en=>({key:tKey(l.id,en),who:'Theory sentence',text:plain(en)}))}
+function theoryList(l){const t=l.theory,seen=new Set();return t.learn.filter(x=>x.startsWith('= ')).map(x=>x.slice(2).split(' | ')[0]).filter(en=>{const k=lineKey(l,en);if(k.includes('-e')&&/-e\d+$/.test(k))return false;if(seen.has(k))return false;seen.add(k);return true}).map(en=>({key:tKey(l.id,en),who:'Theory sentence',text:plain(en)}))}
 function wordList(l){return l.words.map(w=>({key:wKey(l.id,w[0]),who:'Word · '+w[1],text:w[0]}))}
 function lineList(l){return l.theory.examples.map((e,k)=>({key:`${l.id}-e${k+1}`,who:'Example',text:plain(e[0])}))}
 function carList(l){return carScript(l).map(c=>({key:`${l.id}-car${c.n}`,who:`Car episode · part ${c.n}: ${c.title}`,text:c.text,car:true}))}
@@ -774,7 +776,7 @@ function hTasks(){
   C.weeks.map(w=>{const ls_=L.filter(l=>l.week===w.n);const cars=ls_.flatMap(carList);const lines=ls_.flatMap(l=>lineList(l).concat(theoryList(l),wordList(l)));const nc=cars.filter(x=>S.audio[x.key]).length,nl=lines.filter(x=>S.audio[x.key]).length;
     return `<details ${w.n===firstOpenWeek()?'open':''}><summary>Week ${w.n}: ${esc(w.en)} <span class="pill ${nc===cars.length?'ok':''}">car ${nc}/${cars.length}</span> <span class="pill ${nl===lines.length?'ok':''}">lines ${nl}/${lines.length}</span></summary>
     ${ls_.map(l=>`<h3 style="margin-top:14px">${L.indexOf(l)+1}. ${esc(l.title[1])} <span class="hint">– ${esc(l.theory.en)}</span></h3>${carList(l).map(x=>taskRow(x)).join('')}
-     ${theoryList(l).length?`<details style="margin:6px 0 0"><summary style="font-size:16px">Theory sentences (${theoryList(l).filter(x=>S.audio[x.key]).length}/${theoryList(l).length}) – the ▶ examples inside the lesson text; a sentence has no play button until you record it</summary>${theoryList(l).map(x=>taskRow(x)).join('')}</details>`:''}
+     ${theoryList(l).length?`<details style="margin:6px 0 0"><summary style="font-size:16px">Theory sentences (${theoryList(l).filter(x=>S.audio[x.key]).length}/${theoryList(l).length}) – the ▶ examples inside the lesson text (sentences that are also example sentences are recorded once, under Example sentences)</summary>${theoryList(l).map(x=>taskRow(x)).join('')}</details>`:''}
      <details style="margin:6px 0 0"><summary style="font-size:16px">New words (${wordList(l).filter(x=>S.audio[x.key]).length}/${wordList(l).length})</summary>${wordList(l).map(x=>taskRow(x)).join('')}</details>
      <details style="margin:6px 0 0"><summary style="font-size:16px">Example sentences (${lineList(l).filter(x=>S.audio[x.key]).length}/${lineList(l).length})</summary>${lineList(l).map(x=>taskRow(x)).join('')}</details>`).join('')}</details>`}).join('');
 }
