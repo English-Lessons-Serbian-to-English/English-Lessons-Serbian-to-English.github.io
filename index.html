@@ -153,18 +153,18 @@ summary{cursor:pointer;font-weight:700;padding:10px 0;font-size:18px}
 <div id="demo" class="demo" hidden>Demo: nije podešeno čuvanje na serveru – napredak se čuva samo na ovom uređaju. (PIN 1111 = učenik, 2222 = Nina)</div>
 <header class="band"><div class="wrap" id="hdr"></div></header>
 <main class="band"><div class="wrap" id="page"></div></main>
-<script src="config.js?v=1797611472"></script>
-<script src="lessons-w1.js?v=1797611472"></script>
-<script src="lessons-w2.js?v=1797611472"></script>
-<script src="lessons-w3.js?v=1797611472"></script>
-<script src="lessons-w4.js?v=1797611472"></script>
-<script src="theory-w1.js?v=1797611472"></script>
-<script src="theory-w2.js?v=1797611472"></script>
-<script src="theory-w3.js?v=1797611472"></script>
-<script src="theory-w4.js?v=1797611472"></script>
-<script src="balance.js?v=1797611472"></script>
-<script src="tests.js?v=1797611472"></script>
-<script src="roadmap.js?v=1797611472"></script>
+<script src="config.js?v=1797611615"></script>
+<script src="lessons-w1.js?v=1797611615"></script>
+<script src="lessons-w2.js?v=1797611615"></script>
+<script src="lessons-w3.js?v=1797611615"></script>
+<script src="lessons-w4.js?v=1797611615"></script>
+<script src="theory-w1.js?v=1797611615"></script>
+<script src="theory-w2.js?v=1797611615"></script>
+<script src="theory-w3.js?v=1797611615"></script>
+<script src="theory-w4.js?v=1797611615"></script>
+<script src="balance.js?v=1797611615"></script>
+<script src="tests.js?v=1797611615"></script>
+<script src="roadmap.js?v=1797611615"></script>
 <script>
 {
 /* ================= basics ================= */
@@ -328,7 +328,8 @@ async function recStart(key,onUi,opts={}){
   if(!R.stream){R.on=false;try{R.actx.close()}catch(e){}onUi('err',(SR_?'Mikrofon nije dozvoljen. Dozvolite mikrofon u podešavanjima pregledača.':'Microphone not allowed.')+` [${err?err.name:''}]`);return}
   try{await R.actx.resume()}catch(e){}
   R.bufs=[];R.src=R.actx.createMediaStreamSource(R.stream);R.proc=R.actx.createScriptProcessor(4096,1,1);
-  R.proc.onaudioprocess=e=>{if(R.on)R.bufs.push(new Float32Array(e.inputBuffer.getChannelData(0)))};
+  const f=(opts.max||150)>150?Math.max(1,Math.floor(R.actx.sampleRate/(opts.rate||16000))):1;R.effRate=R.actx.sampleRate/f; // long recordings: shrink as we go to save phone memory
+  R.proc.onaudioprocess=e=>{if(!R.on)return;const d=e.inputBuffer.getChannelData(0);if(f===1){R.bufs.push(new Float32Array(d));return}const o=new Float32Array(Math.floor(d.length/f));for(let k=0;k<o.length;k++){let sum=0;for(let j=0;j<f;j++)sum+=d[k*f+j];o[k]=sum/f}R.bufs.push(o)};
   R.src.connect(R.proc);R.proc.connect(R.actx.destination);
   R.t0=Date.now();onUi('rec');
   R.tick=setInterval(()=>{const s=Math.round((Date.now()-R.t0)/1000);onUi('tick',s);if(s>=(opts.max||150))recStop(onUi,opts)},500);
@@ -338,7 +339,7 @@ async function recStop(onUi,opts={}){
   const sec=Math.max(1,Math.round((Date.now()-R.t0)/1000));
   try{R.src.disconnect();R.proc.disconnect()}catch(e){}
   try{R.stream.getTracks().forEach(t=>t.stop())}catch(e){}R.stream=null;
-  const rate=R.actx?R.actx.sampleRate:48000;try{R.actx.close()}catch(e){}R.actx=null;
+  const rate=R.effRate||(R.actx?R.actx.sampleRate:48000);R.effRate=0;try{R.actx.close()}catch(e){}R.actx=null;
   const usedReco=R.used;const tx=await finishReco();
   if(!R.bufs.length){if(usedReco)recoOn=false;onUi('err',SR_?'Snimak je bez zvuka. Pokušajte ponovo.':'No sound recorded. Try again.');return}
   const {blob,peak}=wav(R.bufs,rate,opts.rate||16000);R.bufs=[];
@@ -860,8 +861,8 @@ document.addEventListener('click',async e=>{
     if(d.fwd){if(R.on)return;const w=$('wr');if(w)P.write=w.value;P.step=Math.min(P.step+1,steps.length-1);if(steps[P.step]==='done'){P.done=true;P.doneAt=P.doneAt||Date.now()}saveLesson(l.id,steps[P.step]==='done');lessonView(view.i);window.scrollTo(0,0);return}
   }
   if(view.name==='helper'){
-    if(d.hrec){const key=d.hrec;recStart(key,(s,x)=>{if(s==='rec')redrawTask(key);if(s==='tick'){const el=$('tks-'+key);if(el)el.textContent=' · recording… '+mmss(x)}if(s==='err'){redrawTask(key);const el=$('tks-'+key);if(el)el.textContent=' · '+x}if(s==='done')uploadLine(key,x.blob,'audio/wav')},{transcribe:false,rate:key.includes('-car')?16000:22050,max:key.includes('-car')?300:60});return}
-    if(d.hstop){const key=d.hstop;recStop((s,x)=>{if(s==='err'){redrawTask(key);const el=$('tks-'+key);if(el)el.textContent=' · '+x}if(s==='done')uploadLine(key,x.blob,'audio/wav')},{rate:key.includes('-car')?16000:22050});return}
+    if(d.hrec){const key=d.hrec;recStart(key,(s,x)=>{if(s==='rec')redrawTask(key);if(s==='tick'){const el=$('tks-'+key);if(el)el.textContent=' · recording… '+mmss(x)+(key.includes('-car')?' / 10:00':' / 1:00')}if(s==='err'){redrawTask(key);const el=$('tks-'+key);if(el)el.textContent=' · '+x}if(s==='done')uploadLine(key,x.blob,'audio/wav')},{transcribe:false,rate:key.includes('-car')?11025:22050,max:key.includes('-car')?600:60});return}
+    if(d.hstop){const key=d.hstop;recStop((s,x)=>{if(s==='err'){redrawTask(key);const el=$('tks-'+key);if(el)el.textContent=' · '+x}if(s==='done')uploadLine(key,x.blob,'audio/wav')},{rate:key.includes('-car')?11025:22050});return}
     if(d.fbsave){const id=d.fbsave;const t=$('fb-'+id).value.trim();const m=$('fbs-'+id);m.textContent='saving…';try{await api('feedback',{token:TOKEN,lessonId:id,text:t});S.feedback[id]={text:t,updated:new Date().toISOString()};m.textContent='saved ✓'}catch(err){m.textContent='not saved – try again'}return}
     if(d.xadd){const type=document.querySelector('input[name=xt]:checked').value;const lessonId=$('xl').value;const msg=$('xmsg');let data;
       if(type==='mc'){const q=$('xq').value.trim();const opts=[0,1,2].map(k=>$('xo'+k).value.trim()).filter(Boolean);const c=+document.querySelector('input[name=xc]:checked').value;if(!q||opts.length<2||!$('xo'+c).value.trim()){msg.textContent='Add a question, at least 2 answers, and tick the correct one.';return}
