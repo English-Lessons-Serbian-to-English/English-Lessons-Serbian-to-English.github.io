@@ -153,18 +153,18 @@ summary{cursor:pointer;font-weight:700;padding:10px 0;font-size:18px}
 <div id="demo" class="demo" hidden>Demo: nije podešeno čuvanje na serveru – napredak se čuva samo na ovom uređaju. (PIN 1111 = učenik, 2222 = Nina)</div>
 <header class="band"><div class="wrap" id="hdr"></div></header>
 <main class="band"><div class="wrap" id="page"></div></main>
-<script src="config.js?v=1797604300"></script>
-<script src="lessons-w1.js?v=1797604300"></script>
-<script src="lessons-w2.js?v=1797604300"></script>
-<script src="lessons-w3.js?v=1797604300"></script>
-<script src="lessons-w4.js?v=1797604300"></script>
-<script src="theory-w1.js?v=1797604300"></script>
-<script src="theory-w2.js?v=1797604300"></script>
-<script src="theory-w3.js?v=1797604300"></script>
-<script src="theory-w4.js?v=1797604300"></script>
-<script src="balance.js?v=1797604300"></script>
-<script src="tests.js?v=1797604300"></script>
-<script src="roadmap.js?v=1797604300"></script>
+<script src="config.js?v=1797611472"></script>
+<script src="lessons-w1.js?v=1797611472"></script>
+<script src="lessons-w2.js?v=1797611472"></script>
+<script src="lessons-w3.js?v=1797611472"></script>
+<script src="lessons-w4.js?v=1797611472"></script>
+<script src="theory-w1.js?v=1797611472"></script>
+<script src="theory-w2.js?v=1797611472"></script>
+<script src="theory-w3.js?v=1797611472"></script>
+<script src="theory-w4.js?v=1797611472"></script>
+<script src="balance.js?v=1797611472"></script>
+<script src="tests.js?v=1797611472"></script>
+<script src="roadmap.js?v=1797611472"></script>
 <script>
 {
 /* ================= basics ================= */
@@ -423,8 +423,8 @@ function homeView(){
 function carScript(l){
   const ex=l.theory.examples.map(e=>`${plain(e[0])}   [PAUZA – on ponavlja]   ${plain(e[0])}`).join('\n');
   return [
-   {n:1,title:'Objašnjenje i primeri',text:`${l.car.intro}\n\nSada primeri. Posle svakog, ponovite naglas.\n${ex}`},
-   {n:2,title:'Ponavljanje i nove reči',text:`${l.car.recap}\n\nNove reči – ponovite posle mene:\n${l.words.map(w=>`${w[0]} – ${w[1]}   [PAUZA]`).join('\n')}`}];
+   {n:1,title:'Objašnjenje i primeri',text:l.car.script1||`${l.car.intro}\n\nSada primeri. Posle svakog, ponovite naglas.\n${ex}`},
+   {n:2,title:'Ponavljanje i nove reči',text:`${l.car.script2||l.car.recap}\n\nNove reči – ponovite posle mene:\n${l.words.map(w=>`${w[0]} – ${w[1]}   [PAUZA]`).join('\n')}`}];
 }
 function srVoice(){try{return speechSynthesis.getVoices().find(v=>/^(sr|hr|bs)[-_]?/i.test(v.lang))||null}catch(e){return null}}
 const CUE={
