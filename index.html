@@ -67,6 +67,8 @@ button:disabled{opacity:.45;cursor:default}
 .opt.wrong{background:var(--badbg);border-color:var(--bad)}
 .why{margin:8px 0 0;font-size:16px}
 .why.r{color:var(--ok)}.why.w{color:var(--bad)}
+.tin{flex-wrap:nowrap;margin-top:8px}.tin input{flex:1;min-width:0}.tw{font-size:20px}.tr-ok{color:var(--ok)}.tr-bad{color:var(--bad);text-decoration:line-through}
+a.btn{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;color:var(--ink);border:1.5px solid var(--line);border-radius:10px;padding:0 14px;background:var(--bg);font-weight:700;font-size:16px}
 .words{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px;margin:0 0 24px}
 .wc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:center;background:var(--panel);border-radius:10px;padding:10px 12px}
 .wc button{grid-row:span 2;min-height:44px;width:44px;padding:0}
@@ -150,16 +152,17 @@ summary{cursor:pointer;font-weight:700;padding:10px 0;font-size:18px}
 <div id="demo" class="demo" hidden>Demo: nije podešeno čuvanje na serveru – napredak se čuva samo na ovom uređaju. (PIN 1111 = učenik, 2222 = Nina)</div>
 <header class="band"><div class="wrap" id="hdr"></div></header>
 <main class="band"><div class="wrap" id="page"></div></main>
-<script src="config.js?v=1797604117"></script>
-<script src="lessons-w1.js?v=1797604117"></script>
-<script src="lessons-w2.js?v=1797604117"></script>
-<script src="lessons-w3.js?v=1797604117"></script>
-<script src="lessons-w4.js?v=1797604117"></script>
-<script src="theory-w1.js?v=1797604117"></script>
-<script src="theory-w2.js?v=1797604117"></script>
-<script src="theory-w3.js?v=1797604117"></script>
-<script src="theory-w4.js?v=1797604117"></script>
-<script src="roadmap.js?v=1797604117"></script>
+<script src="config.js?v=1797604200"></script>
+<script src="lessons-w1.js?v=1797604200"></script>
+<script src="lessons-w2.js?v=1797604200"></script>
+<script src="lessons-w3.js?v=1797604200"></script>
+<script src="lessons-w4.js?v=1797604200"></script>
+<script src="theory-w1.js?v=1797604200"></script>
+<script src="theory-w2.js?v=1797604200"></script>
+<script src="theory-w3.js?v=1797604200"></script>
+<script src="theory-w4.js?v=1797604200"></script>
+<script src="tests.js?v=1797604200"></script>
+<script src="roadmap.js?v=1797604200"></script>
 <script>
 {
 /* ================= basics ================= */
@@ -355,7 +358,7 @@ function header(){
     <p class="sub">${esc(S.student)}: ${doneN} of ${L.length} lessons done in month 1</p>
     <div class="tabs">${[['progress','His progress'],['tasks','Your tasks'],['questions','Add questions'],['plan','Plan']].map(t=>`<button data-tab="${t[0]}" class="${tab===t[0]?'on':''}">${t[1]}</button>`).join('')}</div>`;
   }else{
-    h.innerHTML=`<div class="top"><h1>${view.name==='lesson'?esc(L[view.i].title[0]):`Zdravo, ${esc(S.me.name)}!`}</h1><button id="logout">Odjava</button></div>
+    h.innerHTML=`<div class="top"><h1>${view.name==='lesson'?esc(L[view.i].title[0]):view.name==='tests'||view.name==='test'?(LANG==='en'?'Tests':'Testovi'):`Zdravo, ${esc(S.me.name)}!`}</h1><button id="logout">Odjava</button></div>
     ${view.name==='lesson'?`<p class="sub">Nedelja ${L[view.i].week} · lekcija ${view.i+1} od ${L.length}</p>`:`<p class="sub">Završeno ${doneN} od ${L.length} lekcija ovog meseca.</p><div class="ribbon">${L.map((l,i)=>`<i class="${S.progress[l.id]&&S.progress[l.id].done?'d':i===nextIdx?'n':''}"></i>`).join('')}</div>`}`;
   }
 }
@@ -401,6 +404,8 @@ function homeView(){
     :`<div class="next"><div><b>Bravo! Završili ste ceo prvi mesec.</b><small>Nove lekcije stižu uskoro.</small></div></div>`)+
   `<div class="card"><div class="row" style="justify-content:space-between"><div><b>📖 Čitanje</b><br><span class="hint" style="margin:0">Ove nedelje: ${pagesWeek} strana. Cilj: 10 minuta, 2–3 puta nedeljno.</span></div>
    <div class="row"><input type="text" id="rdp" inputmode="numeric" placeholder="strana" style="width:90px"><button class="sm" data-read="1">Pročitao sam ✓</button></div></div></div>`+
+  `<div class="card"><div class="row" style="justify-content:space-between"><div><b>✍️ Testovi i ponavljanje</b><br><span class="hint" style="margin:0">Množina: pišete odgovor sami. Plus PDF sa svim rečima.</span></div>
+   <button class="sm" data-tests="1">Otvori →</button></div></div>`+
   C.weeks.map(w=>`<section class="week"><h3>Nedelja ${w.n}: ${esc(w.sr)}${w.sr!==w.en?` <small>· ${esc(w.en)}</small>`:''}</h3>
    <div class="ls">${L.map((l,i)=>[l,i]).filter(([l])=>l.week===w.n).map(([l,i])=>{const p=S.progress[l.id];const fb=S.feedback[l.id];
      return `<button class="li ${p&&p.done?'done':''}" data-open="${i}"><span class="num">${p&&p.done?'✓':i+1}</span><span>${esc(l.title[0])} <span class="hint">· ${esc(l.theme[0])}</span>${fb&&fb.text?` <span class="msg">· poruka</span>`:''}</span><span class="st">${p&&p.done?fmtDate(p.doneAt):p&&p.step>0?'započeto':''}</span></button>`}).join('')}</div>
@@ -677,6 +682,56 @@ async function roleplay(l,slow,btn){
   if(!seqStop){const P=lp(l.id);P.answers.rp=1;saveLesson(l.id)}seqStop=true;
 }
 
+/* ================= typed tests ================= */
+const TT=(sr,en)=>LANG==='en'?en:sr;
+const TESTS_=window.TESTS||[];
+function tP(id){const a=S.progress._tests||(S.progress._tests={});return a[id]||(a[id]={cur:{},attempts:[]})}
+function tOrder(t,P){const idx=t.items.map((_,k)=>k);return t.shuffle?seedPick(idx,idx.length,t.id+'a'+P.attempts.length):idx}
+const tNorm=s=>String(s||'').toLowerCase().replace(/[.,!?;:]/g,'').replace(/\s+/g,' ').trim();
+const tOk=(it,v)=>it[2].split('|').some(a=>tNorm(a)===tNorm(v));
+function tBest(P){return P.attempts.reduce((b,a)=>Math.max(b,a.score),-1)}
+function testsView(){
+  stopAll();view={name:'tests'};header();
+  const rules=(window.TEST_RULES||{})[LANG==='en'?'en':'sr']||[];
+  $('page').innerHTML=`<h2>✍️ ${TT('Testovi','Tests')}</h2><p class="lead">${TT('Vidite reč – napišite odgovor na tastaturi i pritisnite „Proveri”. Rezultat se čuva. Test možete ponoviti koliko god puta želite.','You see a word – type the answer and press “Check”. The result is saved. You can repeat a test as many times as you like.')}</p>
+  <details class="ex"><summary>${TT('Podsetnik: pravila za množinu','Reminder: plural rules')}</summary><div class="learn">${learnHTML(rules)}</div></details>
+  <div class="ls" style="margin-top:14px">${TESTS_.map((t,i)=>{const P=tP(t.id),b=tBest(P),n=Object.keys(P.cur).length;
+    return `<button class="li ${b===t.items.length?'done':''}" data-test="${i}"><span class="num">${b===t.items.length?'✓':i+1}</span><span>${esc(TT(t.sr,t.en))} <span class="hint">· ${t.items.length} ${TT('reči','words')}</span></span><span class="st">${b>=0?TT('najbolje','best')+' '+b+'/'+t.items.length:n?TT('započeto','started'):''}</span></button>`}).join('')}</div>
+  <div class="card" style="margin-top:16px"><b>📄 ${TT('Materijal za ponavljanje','Revision workbook')}</b><br><span class="hint" style="margin:0">${TT('Sve reči po vrstama na jednom mestu: imenice i množina, pridevi, glagoli, zamenice… Možete ga odštampati.','All the words by type in one place: nouns and plurals, adjectives, verbs, pronouns… You can print it.')}</span>
+   <div class="row" style="margin-top:10px"><a class="btn sm" href="revision.pdf" target="_blank" rel="noopener">${TT('Otvori PDF','Open the PDF')} ↗</a></div></div>
+  <div class="nav"><button data-home="1">← ${TT('Početna','Home')}</button></div>`;
+}
+function testView(i){
+  stopAll();view={name:'test',i};header();
+  const t=TESTS_[i],P=tP(t.id),ord=tOrder(t,P),n=t.items.length;
+  const done=ord.filter(k=>P.cur[k]!==undefined).length;const right=ord.filter(k=>P.cur[k]!==undefined&&tOk(t.items[k],P.cur[k])).length;
+  const firstOpen=ord.find(k=>P.cur[k]===undefined);
+  $('page').innerHTML=`<h2>${esc(TT(t.sr,t.en))}</h2><p class="lead">${esc(TT(t.task[0],t.task[1]))}</p>
+   <p class="saved" style="margin:0 0 14px">${done} / ${n} · ${TT('tačno','correct')} ${right} · <span id="saved"></span></p>
+   ${ord.map((k,j)=>{const it=t.items[k],a=P.cur[k],chk=a!==undefined,ok=chk&&tOk(it,a);
+    return `<div class="q tq"><span class="qt">${j+1}. <b lang="en" class="tw">${esc(it[0])}</b> <span class="hint">(${esc(it[1])})</span> → ?</span>
+     ${chk?`<p class="sent ${ok?'tr-ok':'tr-bad'}" lang="en">${ok?'✓':'✗'} ${esc(a||'—')}</p><p class="why ${ok?'r':'w'}">${ok?TT('Tačno!','Correct!'):TT('Netačno. Tačan odgovor: ','Wrong. Correct answer: ')+'<b lang="en">'+esc(it[2].split('|')[0])+'</b>.'} ${esc(TT(it[3],it[4]))}</p>`
+     :`<div class="row tin"><input type="text" id="ti-${k}" lang="en" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="${TT('množina…','plural…')}" ${k===firstOpen?'data-first="1"':''}><button class="go sm" data-tcheck="${k}">${TT('Proveri','Check')}</button></div>`}</div>`}).join('')}
+   ${done===n?`<div class="score"><div class="sc"><span>${TT('Rezultat','Score')}</span><div class="bar"><i style="width:${Math.round(100*right/n)}%"></i></div><span>${right}/${n}</span></div></div>
+     <p class="lead">${right===n?TT('Odlično – sve tačno! 🎉','Excellent – all correct! 🎉'):right>=n*0.8?TT('Vrlo dobro! Pogledajte greške iznad, pa probajte ponovo.','Very good! Look at the mistakes above, then try again.'):TT('Pročitajte pravila (Testovi → Podsetnik) i probajte ponovo.','Read the rules (Tests → Reminder) and try again.')}</p>
+     <div class="row"><button class="go" data-tretry="${i}">↺ ${TT('Uradi ponovo','Do it again')}</button>${i+1<TESTS_.length?`<button data-test="${i+1}">${TT('Sledeći test','Next test')} →</button>`:''}</div>`:''}
+   ${P.attempts.length?`<p class="hint">${TT('Ranije','Earlier')}: ${P.attempts.map(a=>`${a.score}/${a.n} (${fmtDate(a.t)})`).join(' · ')}</p>`:''}
+   <div class="nav"><button data-tests="1">← ${TT('Testovi','Tests')}</button></div>`;
+}
+function tCheck(k){
+  const t=TESTS_[view.i],P=tP(t.id),inp=$('ti-'+k);if(!inp)return;const v=inp.value.trim();if(!v){inp.focus();return}
+  P.cur[k]=v;const ord=tOrder(t,P);
+  if(ord.every(x=>P.cur[x]!==undefined)){const wrong=ord.filter(x=>!tOk(t.items[x],P.cur[x])).map(x=>[t.items[x][0],P.cur[x]]);P.attempts.push({t:Date.now(),score:t.items.length-wrong.length,n:t.items.length,wrong})}
+  saveLesson('_tests');const y=window.scrollY;testView(view.i);window.scrollTo(0,y);
+  const nx=document.querySelector('.tin input');if(nx)nx.focus({preventScroll:false});
+}
+function hTests(){
+  const T=S.progress._tests||{};const rows=TESTS_.map(t=>{const P=T[t.id];if(!P||!P.attempts||!P.attempts.length)return `<li>${esc(t.en)}: <span class="hint">not done yet</span></li>`;
+    const last=P.attempts[P.attempts.length-1];
+    return `<li><b>${esc(t.en)}</b>: best ${tBest(P)}/${t.items.length}, ${P.attempts.length} attempt${P.attempts.length>1?'s':''}; last ${last.score}/${last.n} (${fmtDate(last.t)})${last.wrong.length?` – mistakes: ${last.wrong.map(w=>`<span lang="en">${esc(w[0])} → “${esc(w[1])}”</span>`).join(', ')}`:''}</li>`}).join('');
+  return `<details><summary>✍️ Typed tests (plurals)</summary><div class="card"><ul class="tl" style="margin:0">${rows}</ul></div></details>`;
+}
+
 /* ================= helper views ================= */
 function helperView(){
   view={name:'helper'};SR_=false;header();
@@ -702,7 +757,7 @@ function hProgress(){
   const doneN=L.filter(l=>S.progress[l.id]&&S.progress[l.id].done).length;
   const last=Object.values(S.progress).map(p=>p.updated||0).sort().pop();
   const rd=(S.progress._reading||{log:[]}).log||[];
-  return `<h2>${esc(S.student)}’s progress</h2><p class="lead">${doneN} of ${L.length} lessons done${last?` · last activity ${fmtDate(last)}`:''} · reading logged: ${rd.reduce((a,x)=>a+(+x.p||0),0)} pages (${rd.length} sessions).</p>${rows}
+  return `<h2>${esc(S.student)}’s progress</h2><p class="lead">${doneN} of ${L.length} lessons done${last?` · last activity ${fmtDate(last)}`:''} · reading logged: ${rd.reduce((a,x)=>a+(+x.p||0),0)} pages (${rd.length} sessions).</p>${rows}${hTests()}
   <div class="row"><button class="sm" data-refresh="1">↻ Refresh</button></div>`;
 }
 function lineList(l){return l.theory.examples.map((e,k)=>({key:`${l.id}-e${k+1}`,who:'Example',text:plain(e[0])}))}
@@ -774,6 +829,10 @@ document.addEventListener('click',async e=>{
   if(d.carplay){beepNow();if(b.dataset.playing){stopAll();delete b.dataset.playing;b.textContent='▶ Nastavi';return}const it=view.items;carGo(view.pos>=it.length-1?0:view.pos);return}
   if(d.carnext){const it=view.items;const curP=(it[view.pos]||{}).part||0;let k=it.findIndex((x,j)=>j>view.pos&&x.part>curP&&x.part>0);if(k<0)k=0;stopAll();delete $('carbtn').dataset.playing;view.pos=k;setTimeout(()=>carGo(k),120);return}
   if(d.read){const pg=parseInt(($('rdp')||{}).value,10)||0;const r=S.progress._reading||(S.progress._reading={log:[]});r.log=r.log||[];r.log.push({t:Date.now(),p:pg});saveLesson('_reading',true);homeView();return}
+  if(d.tests){testsView();window.scrollTo(0,0);return}
+  if(d.test!==undefined){testView(+d.test);window.scrollTo(0,0);return}
+  if(d.tcheck!==undefined&&view.name==='test'){tCheck(+d.tcheck);return}
+  if(d.tretry!==undefined){const t=TESTS_[+d.tretry];tP(t.id).cur={};saveLesson('_tests');testView(+d.tretry);window.scrollTo(0,0);return}
   if(d.say){stopAll();tts(d.say,0.85);return}
   if(d.line!==undefined){play(d.line,d.text,!!d.slow);return}
   if(d.stopall){stopAll();return}
@@ -810,6 +869,7 @@ document.addEventListener('change',e=>{
 });
 function alertMsg(key,m){const s=$('tks-'+key);if(s)s.textContent=' · '+m}
 document.addEventListener('input',e=>{if(e.target.id==='wr'&&view.name==='lesson'){const l=L[view.i];lp(l.id).write=e.target.value;saveLesson(l.id)}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&view&&view.name==='test'&&e.target.id&&e.target.id.startsWith('ti-')){e.preventDefault();tCheck(+e.target.id.slice(3))}});
 window.addEventListener('online',()=>{if(TOKEN)syncDirty()});
 
 /* ================= boot ================= */
